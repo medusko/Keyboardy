@@ -197,6 +197,13 @@ final class KeyboardyAppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
+        prefs.$inlineTriggerEnabled
+            .receive(on: RunLoop.main)
+            .sink { enabled in
+                TriggerManager.shared.syncInlineTriggerMonitor(enabled: enabled)
+            }
+            .store(in: &cancellables)
+
         TriggerManager.shared.onHotkeyTriggered = { [weak self] in
             self?.toggleFromTrigger(initialQueryOverride: nil)
         }

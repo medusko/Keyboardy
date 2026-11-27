@@ -130,7 +130,7 @@ public final class HeadlessGoogleWebViewSearcher: NSObject, WKNavigationDelegate
             decisionHandler(.allow)
             return
         }
-        if (scheme == "http" || scheme == "https"),
+        if scheme == "https",
            SearchParsers.isSafeHttpUrl(url.absoluteString) {
             decisionHandler(.allow)
             return
@@ -253,15 +253,17 @@ public final class HeadlessGoogleWebViewSearcher: NSObject, WKNavigationDelegate
         var results = [];
         var seen = {};
         function addItem(thumb, full, title, srcBadge) {
-            var key = full || thumb;
-            if (!key || key.indexOf('http') !== 0 || seen[key]) return;
+            var safeThumb = (thumb && thumb.indexOf('https://') === 0) ? thumb : '';
+            var safeFull = (full && full.indexOf('https://') === 0) ? full : '';
+            var key = safeFull || safeThumb;
+            if (!key || seen[key]) return;
             if (key.indexOf('google.com') !== -1 || key.indexOf('gstatic.com/kp') !== -1) return;
             seen[key] = true;
             results.push({
-                thumb: thumb || full,
-                full: full || thumb,
+                thumb: safeThumb || safeFull,
+                full: safeFull || safeThumb,
                 title: title || 'Image',
-                isGif: (full || '').toLowerCase().indexOf('.gif') !== -1,
+                isGif: key.toLowerCase().indexOf('.gif') !== -1,
                 source: srcBadge || 'G'
             });
         }

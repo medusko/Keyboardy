@@ -100,6 +100,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvSettingsHeader: TextView
     private lateinit var cbRegularTypingMode: CheckBox
     private lateinit var cbAutoReturn: CheckBox
+    private lateinit var cbAutoSwitchRegularTyping: CheckBox
     private lateinit var cbAutoReadChat: CheckBox
     private lateinit var cbNsfwMode: CheckBox
     private lateinit var cbFullScreenMode: CheckBox
@@ -249,6 +250,7 @@ class MainActivity : AppCompatActivity() {
         tvSettingsHeader = findViewById(R.id.tv_settings_header)
         cbRegularTypingMode = findViewById(R.id.cb_regular_typing_mode)
         cbAutoReturn = findViewById(R.id.cb_auto_return_gboard)
+        cbAutoSwitchRegularTyping = findViewById(R.id.cb_auto_switch_regular_typing)
         cbAutoReadChat = findViewById(R.id.cb_auto_read_chat_text)
         cbNsfwMode = findViewById(R.id.cb_nsfw_mode)
         cbFullScreenMode = findViewById(R.id.cb_full_screen_mode)
@@ -401,6 +403,23 @@ class MainActivity : AppCompatActivity() {
         cbAutoReturn.setOnCheckedChangeListener { _, isChecked ->
             if (!isSyncingCheckboxes) {
                 prefs.autoReturnToPreviousKeyboard = isChecked
+                if (isChecked && cbAutoSwitchRegularTyping.isChecked) {
+                    isSyncingCheckboxes = true
+                    cbAutoSwitchRegularTyping.isChecked = false
+                    isSyncingCheckboxes = false
+                    prefs.autoSwitchToRegularTypingAfterInsert = false
+                }
+            }
+        }
+        cbAutoSwitchRegularTyping.setOnCheckedChangeListener { _, isChecked ->
+            if (!isSyncingCheckboxes) {
+                prefs.autoSwitchToRegularTypingAfterInsert = isChecked
+                if (isChecked && cbAutoReturn.isChecked) {
+                    isSyncingCheckboxes = true
+                    cbAutoReturn.isChecked = false
+                    isSyncingCheckboxes = false
+                    prefs.autoReturnToPreviousKeyboard = false
+                }
             }
         }
         cbAutoReadChat.setOnCheckedChangeListener { _, isChecked ->
@@ -421,6 +440,7 @@ class MainActivity : AppCompatActivity() {
         btnSaveSettings.setOnClickListener {
             prefs.isRegularTypingMode = cbRegularTypingMode.isChecked
             prefs.autoReturnToPreviousKeyboard = cbAutoReturn.isChecked
+            prefs.autoSwitchToRegularTypingAfterInsert = cbAutoSwitchRegularTyping.isChecked
             prefs.autoReadAndReplaceChatQuery = cbAutoReadChat.isChecked
             prefs.nsfwModeEnabled = cbNsfwMode.isChecked
             prefs.isFullScreenMode = cbFullScreenMode.isChecked
@@ -459,6 +479,7 @@ class MainActivity : AppCompatActivity() {
         isSyncingCheckboxes = true
         cbRegularTypingMode.isChecked = prefs.isRegularTypingMode
         cbAutoReturn.isChecked = prefs.autoReturnToPreviousKeyboard
+        cbAutoSwitchRegularTyping.isChecked = prefs.autoSwitchToRegularTypingAfterInsert
         cbAutoReadChat.isChecked = prefs.autoReadAndReplaceChatQuery
         if (!BuildConfig.ENABLE_NSFW) {
             cbNsfwMode.visibility = View.GONE
@@ -1023,7 +1044,7 @@ class MainActivity : AppCompatActivity() {
         tvQuotaTierNote.setTextColor(palette.textSecondary)
 
         // Checkboxes
-        for (cb in listOf(cbRegularTypingMode, cbAutoReturn, cbAutoReadChat, cbNsfwMode, cbFullScreenMode)) {
+        for (cb in listOf(cbRegularTypingMode, cbAutoReturn, cbAutoSwitchRegularTyping, cbAutoReadChat, cbNsfwMode, cbFullScreenMode)) {
             cb.setTextColor(palette.textPrimary)
             cb.buttonTintList = ColorStateList.valueOf(palette.accentBlue)
         }

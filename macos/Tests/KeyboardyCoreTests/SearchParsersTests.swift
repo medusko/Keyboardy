@@ -59,22 +59,50 @@ final class SearchParsersTests: XCTestCase {
         XCTAssertEqual(SearchFilter.transparent.buildEffectiveQuery("doge"), "doge transparent png sticker")
     }
 
-    func testIsSafeHttpUrlAllowsPublicHttpAndRejectsPrivateAndLocalSchemes() {
+    func testIsSafeHttpUrlEnforcesHttpsAndRejectsPrivateAndLocalHosts() {
         XCTAssertTrue(SearchParsers.isSafeHttpUrl("https://media.tenor.com/parrot.gif"))
-        XCTAssertTrue(SearchParsers.isSafeHttpUrl("http://example.com/image.png"))
+        XCTAssertTrue(SearchParsers.isSafeHttpUrl("https://example.com/image.png"))
+        XCTAssertTrue(SearchParsers.isSafeHttpUrl("https://172.32.0.1/public.jpg"))
+        XCTAssertTrue(SearchParsers.isSafeHttpUrl("https://[2607:f8b0:4005:80b::200e]/photo.jpg"))
 
+        // Reject cleartext HTTP and non-HTTP schemes
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://example.com/image.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://172.32.0.1/public.jpg"))
         XCTAssertFalse(SearchParsers.isSafeHttpUrl("file:///etc/passwd"))
         XCTAssertFalse(SearchParsers.isSafeHttpUrl("javascript:alert(1)"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://localhost:8080/test.png"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://127.0.0.1/secret.png"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://[::1]:8080/secret.png"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://169.254.169.254/latest/meta-data/"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://10.0.0.1/internal.jpg"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://172.16.0.1/internal.jpg"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://172.31.255.255/internal.jpg"))
-        XCTAssertTrue(SearchParsers.isSafeHttpUrl("http://172.32.0.1/public.jpg"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://192.168.1.1/router.png"))
-        XCTAssertFalse(SearchParsers.isSafeHttpUrl("http://0.0.0.0/zero.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://user:pass@example.com/image.png"))
+
+        // Reject localhost, internal/single-label hostnames, private/loopback/CGNAT/ULA/mapped IPs, and alternate IPv4 literals
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://localhost:8080/test.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://sub.localhost/test.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://router.local/test.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://metadata.google.internal/test.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://intranet/test.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://127.0.0.1/secret.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://2130706433/secret.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://0177.0.0.1/secret.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://0x7f000001/secret.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://127.1/secret.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://[::1]:8080/secret.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://[::ffff:127.0.0.1]/secret.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://[fd12:3456:789a::1]/secret.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://169.254.169.254/latest/meta-data/"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://10.0.0.1/internal.jpg"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://100.64.0.1/cgnat.jpg"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://172.16.0.1/internal.jpg"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://172.31.255.255/internal.jpg"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://192.168.1.1/router.png"))
+        XCTAssertFalse(SearchParsers.isSafeHttpUrl("https://0.0.0.0/zero.png"))
+    }
+
+    func testSensitiveAccessibilityFieldDetection() {
+        XCTAssertTrue(ImageCommitService.isSensitiveAccessibilityField(role: "AXSecureTextField", subrole: nil))
+        XCTAssertTrue(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: "AXSecureTextField"))
+        XCTAssertTrue(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Enter password"))
+        XCTAssertTrue(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, title: "6-digit OTP"))
+        XCTAssertTrue(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, description: "Optional API Key"))
+        XCTAssertFalse(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Message #general"))
+        XCTAssertFalse(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Opinion or comment"))
     }
 }
 #elseif canImport(Testing)
@@ -134,22 +162,43 @@ struct SearchParsersSwiftTests {
         #expect(SearchFilter.transparent.buildEffectiveQuery("doge") == "doge transparent png sticker")
     }
 
-    @Test func isSafeHttpUrlAllowsPublicHttpAndRejectsPrivateAndLocalSchemes() {
+    @Test func isSafeHttpUrlEnforcesHttpsAndRejectsPrivateAndLocalHosts() {
         #expect(SearchParsers.isSafeHttpUrl("https://media.tenor.com/parrot.gif"))
-        #expect(SearchParsers.isSafeHttpUrl("http://example.com/image.png"))
+        #expect(SearchParsers.isSafeHttpUrl("https://example.com/image.png"))
+        #expect(SearchParsers.isSafeHttpUrl("https://172.32.0.1/public.jpg"))
+        #expect(SearchParsers.isSafeHttpUrl("https://[2607:f8b0:4005:80b::200e]/photo.jpg"))
 
+        #expect(!SearchParsers.isSafeHttpUrl("http://example.com/image.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("http://172.32.0.1/public.jpg"))
         #expect(!SearchParsers.isSafeHttpUrl("file:///etc/passwd"))
         #expect(!SearchParsers.isSafeHttpUrl("javascript:alert(1)"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://localhost:8080/test.png"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://127.0.0.1/secret.png"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://[::1]:8080/secret.png"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://169.254.169.254/latest/meta-data/"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://10.0.0.1/internal.jpg"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://172.16.0.1/internal.jpg"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://172.31.255.255/internal.jpg"))
-        #expect(SearchParsers.isSafeHttpUrl("http://172.32.0.1/public.jpg"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://192.168.1.1/router.png"))
-        #expect(!SearchParsers.isSafeHttpUrl("http://0.0.0.0/zero.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://user:pass@example.com/image.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://localhost:8080/test.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://router.local/test.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://intranet/test.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://127.0.0.1/secret.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://2130706433/secret.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://0177.0.0.1/secret.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://0x7f000001/secret.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://127.1/secret.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://[::1]:8080/secret.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://[::ffff:127.0.0.1]/secret.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://[fd12:3456:789a::1]/secret.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://169.254.169.254/latest/meta-data/"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://10.0.0.1/internal.jpg"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://100.64.0.1/cgnat.jpg"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://172.16.0.1/internal.jpg"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://172.31.255.255/internal.jpg"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://192.168.1.1/router.png"))
+        #expect(!SearchParsers.isSafeHttpUrl("https://0.0.0.0/zero.png"))
+    }
+
+    @Test func sensitiveAccessibilityFieldDetection() {
+        #expect(ImageCommitService.isSensitiveAccessibilityField(role: "AXSecureTextField", subrole: nil))
+        #expect(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: "AXSecureTextField"))
+        #expect(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Enter password"))
+        #expect(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, title: "6-digit OTP"))
+        #expect(!ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Message #general"))
     }
 }
 #endif

@@ -166,6 +166,10 @@ class KeyboardyPrefs(private val context: Context) {
         get() = settingsPrefs.getBoolean(KEY_AUTO_RETURN, true)
         set(value) = settingsPrefs.edit().putBoolean(KEY_AUTO_RETURN, value).apply()
 
+    var autoSwitchToRegularTypingAfterInsert: Boolean
+        get() = settingsPrefs.getBoolean(KEY_AUTO_SWITCH_TO_REGULAR_TYPING, false)
+        set(value) = settingsPrefs.edit().putBoolean(KEY_AUTO_SWITCH_TO_REGULAR_TYPING, value).apply()
+
     var autoReadAndReplaceChatQuery: Boolean
         get() = settingsPrefs.getBoolean(KEY_AUTO_READ_CHAT_V2, false)
         set(value) = settingsPrefs.edit().putBoolean(KEY_AUTO_READ_CHAT_V2, value).apply()
@@ -337,6 +341,7 @@ class KeyboardyPrefs(private val context: Context) {
         const val KEY_KEYBOARD_SCALE = "keyboard_scale"
         const val KEY_BOTTOM_CLEARANCE_DP = "bottom_clearance_dp_v4"
         const val KEY_AUTO_RETURN = "auto_return_gboard"
+        const val KEY_AUTO_SWITCH_TO_REGULAR_TYPING = "auto_switch_to_regular_typing"
         const val KEY_AUTO_READ_CHAT_V2 = "auto_read_chat_query_v2"
         const val KEY_NSFW_MODE = "nsfw_mode_enabled"
         const val KEY_ENGINE_MODE = "engine_mode"

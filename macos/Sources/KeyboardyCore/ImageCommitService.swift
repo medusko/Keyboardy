@@ -45,9 +45,64 @@ public final class ImageCommitService {
         return isAccessibilityTrusted(promptIfNeeded: false)
     }
 
+    private nonisolated static let sensitiveHintWordRegex: NSRegularExpression = {
+        try! NSRegularExpression(
+            pattern: #"\b(password|passcode|pin|otp|cvv|cvc|secret|passphrase)\b"#,
+            options: [.caseInsensitive]
+        )
+    }()
+
+    private nonisolated static let sensitiveHintPhrases: [String] = [
+        "one-time",
+        "one time code",
+        "verification code",
+        "security code",
+        "api key",
+        "credit card",
+        "card number"
+    ]
+
+    /// Returns true if an Accessibility UI element represents a password, PIN, or credential input field.
+    public nonisolated static func isSensitiveAccessibilityField(
+        role: String?,
+        subrole: String?,
+        placeholder: String? = nil,
+        title: String? = nil,
+        description: String? = nil
+    ) -> Bool {
+        if role?.caseInsensitiveCompare("AXSecureTextField") == .orderedSame ||
+            subrole?.caseInsensitiveCompare("AXSecureTextField") == .orderedSame {
+            return true
+        }
+        let combinedHints = [placeholder, title, description]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+        for hint in combinedHints {
+            let ns = hint as NSString
+            let range = NSRange(location: 0, length: ns.length)
+            if sensitiveHintWordRegex.firstMatch(in: hint, options: [], range: range) != nil {
+                return true
+            }
+            if sensitiveHintPhrases.contains(where: { hint.contains($0) }) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private func copyStringAttribute(_ attr: String, from element: AXUIElement) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attr as CFString, &value) == .success else {
+            return nil
+        }
+        return value as? String
+    }
+
     /// Reads either selected text or short single-line input text from the currently focused UI element in the target app.
+    /// Never reads from macOS Secure Event Input sessions, `AXSecureTextField`, or credential-labeled fields.
     public func readFocusedOrSelectedText(from app: NSRunningApplication?) -> (text: String, wasFullFieldValue: Bool)? {
-        guard isAccessibilityTrusted(promptIfNeeded: false),
+        guard !IsSecureEventInputEnabled(),
+              isAccessibilityTrusted(promptIfNeeded: false),
               let pid = app?.processIdentifier else {
             return nil
         }
@@ -60,6 +115,21 @@ public final class ImageCommitService {
         }
 
         let axElement = focusedElement as! AXUIElement
+
+        let role = copyStringAttribute(kAXRoleAttribute, from: axElement)
+        let subrole = copyStringAttribute(kAXSubroleAttribute, from: axElement)
+        let placeholder = copyStringAttribute("AXPlaceholderValue", from: axElement)
+        let title = copyStringAttribute(kAXTitleAttribute, from: axElement)
+        let desc = copyStringAttribute(kAXDescriptionAttribute, from: axElement)
+        if Self.isSensitiveAccessibilityField(
+            role: role,
+            subrole: subrole,
+            placeholder: placeholder,
+            title: title,
+            description: desc
+        ) {
+            return nil
+        }
 
         // 1. Check if the user highlighted specific text first
         var selectedObj: CFTypeRef?

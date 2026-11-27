@@ -689,6 +689,16 @@
                     android:textSize="13sp" />
 
                 <CheckBox
+                    android:id="@+id/cb_auto_switch_regular_typing"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:checked="false"
+                    android:text="Switch to Regular Typing Mode after inserting image (stay in Keyboardy to keep typing instead of switching keyboards)"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <CheckBox
                     android:id="@+id/cb_auto_read_chat_text"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

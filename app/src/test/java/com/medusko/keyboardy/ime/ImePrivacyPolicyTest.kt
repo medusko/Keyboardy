@@ -123,6 +123,10 @@ class ImePrivacyPolicyTest {
             KeyboardyImeService.classifyPrefChange(KeyboardyPrefs.KEY_AUTO_RETURN)
         )
         assertEquals(
+            KeyboardyImeService.ImePrefReaction.NONE,
+            KeyboardyImeService.classifyPrefChange(KeyboardyPrefs.KEY_AUTO_SWITCH_TO_REGULAR_TYPING)
+        )
+        assertEquals(
             KeyboardyImeService.ImePrefReaction.STYLE_UPDATE,
             KeyboardyImeService.classifyPrefChange(KeyboardyPrefs.KEY_THEME_MODE)
         )

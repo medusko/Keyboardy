@@ -17,7 +17,27 @@ public final class TriggerManager {
 
     private init() {
         installCarbonEventHandlerIfNeeded()
-        installGlobalKeyMonitor()
+        syncInlineTriggerMonitor(enabled: KeyboardyPrefs.shared.inlineTriggerEnabled)
+    }
+
+    /// Registers the global keystroke monitor ONLY while Inline Text Prefix Trigger is explicitly enabled,
+    /// and removes it immediately when disabled so Keyboardy never observes system keystrokes unnecessarily.
+    public func syncInlineTriggerMonitor(enabled: Bool) {
+        if enabled {
+            if globalKeyMonitor == nil {
+                globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                    Task { @MainActor in
+                        self?.handleGlobalKeyDown(event)
+                    }
+                }
+            }
+        } else {
+            if let monitor = globalKeyMonitor {
+                NSEvent.removeMonitor(monitor)
+                globalKeyMonitor = nil
+            }
+            rollingTypedBuffer = ""
+        }
     }
 
     public func applyCurrentHotkeyFromPrefs() {
@@ -133,17 +153,9 @@ public final class TriggerManager {
         )
     }
 
-    private func installGlobalKeyMonitor() {
-        globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            Task { @MainActor in
-                self?.handleGlobalKeyDown(event)
-            }
-        }
-    }
-
     private func handleGlobalKeyDown(_ event: NSEvent) {
         let prefs = KeyboardyPrefs.shared
-        guard prefs.inlineTriggerEnabled else {
+        guard prefs.inlineTriggerEnabled, !IsSecureEventInputEnabled() else {
             rollingTypedBuffer = ""
             return
         }

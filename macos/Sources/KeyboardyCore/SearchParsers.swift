@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 public enum SearchParsers {
@@ -415,44 +416,198 @@ public enum SearchParsers {
         return results
     }
 
-    /// Validates that a URL uses http/https and does not target loopback, link-local, or private LAN addresses.
+    /// Validates that a URL uses HTTPS, carries no embedded credentials, and does not target
+    /// loopback, link-local, CGNAT, multicast, or private/internal network addresses.
     public static func isSafeHttpUrl(_ urlStr: String) -> Bool {
         let trimmed = urlStr.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
               let components = URLComponents(string: trimmed),
               let scheme = components.scheme?.lowercased(),
-              scheme == "http" || scheme == "https",
-              let rawHost = components.host?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased(),
+              scheme == "https",
+              components.user == nil,
+              components.password == nil,
+              let rawHost = components.host,
               !rawHost.isEmpty else {
             return false
         }
+        return !isBlockedHostname(rawHost)
+    }
 
-        if rawHost == "localhost" ||
-            rawHost.hasSuffix(".localhost") ||
-            rawHost.hasSuffix(".local") ||
-            rawHost == "::1" ||
-            rawHost == "0:0:0:0:0:0:0:1" ||
-            rawHost == "0.0.0.0" ||
-            rawHost.hasPrefix("fe80:") ||
-            rawHost.hasPrefix("fc00:") ||
-            rawHost.hasPrefix("fd00:") {
+    /// Returns true if `rawHost` is localhost, an internal/reserved hostname, a single-label
+    /// hostname, or any literal IPv4/IPv6 address (including decimal/octal/hex/shorthand/mapped forms)
+    /// that is not a publicly routable address. Performs zero DNS network calls.
+    public static func isBlockedHostname(_ rawHost: String) -> Bool {
+        var host = rawHost.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if host.hasPrefix("[") { host.removeFirst() }
+        if host.hasSuffix("]") { host.removeLast() }
+        while host.hasSuffix(".") { host.removeLast() }
+
+        if host.isEmpty || host.contains("%") {
+            return true
+        }
+
+        if host == "localhost" ||
+            host.hasSuffix(".localhost") ||
+            host == "localhost.localdomain" ||
+            host == "ip6-localhost" ||
+            host == "ip6-loopback" ||
+            host == "local" ||
+            host.hasSuffix(".local") ||
+            host.hasSuffix(".internal") ||
+            host.hasSuffix(".arpa") {
+            return true
+        }
+
+        if let ipv4Bytes = parseIpv4Literal(host) {
+            return !isPublicIpv4Bytes(ipv4Bytes[0], ipv4Bytes[1], ipv4Bytes[2], ipv4Bytes[3])
+        }
+
+        if let ipv6Bytes = parseIpv6Literal(host) {
+            return !isPublicIpv6Bytes(ipv6Bytes)
+        }
+
+        // Single-label hostnames without dots (e.g. https://router/ or https://nas/) are LAN-only.
+        if !host.contains(".") {
+            return true
+        }
+
+        return false
+    }
+
+    private static func isPublicIpv4Bytes(_ b0: UInt8, _ b1: UInt8, _ b2: UInt8, _ b3: UInt8) -> Bool {
+        _ = b3
+        if b0 == 0 { return false } // 0.0.0.0/8 ("this" network)
+        if b0 == 10 { return false } // 10.0.0.0/8 (RFC 1918)
+        if b0 == 100 && (64...127).contains(b1) { return false } // 100.64.0.0/10 (RFC 6598 CGNAT)
+        if b0 == 127 { return false } // 127.0.0.0/8 (loopback)
+        if b0 == 169 && b1 == 254 { return false } // 169.254.0.0/16 (link-local / metadata)
+        if b0 == 172 && (16...31).contains(b1) { return false } // 172.16.0.0/12 (RFC 1918)
+        if b0 == 192 && b1 == 0 && b2 == 0 { return false } // 192.0.0.0/24 (IETF protocol)
+        if b0 == 192 && b1 == 168 { return false } // 192.168.0.0/16 (RFC 1918)
+        if b0 == 198 && (18...19).contains(b1) { return false } // 198.18.0.0/15 (benchmarking)
+        if b0 >= 224 { return false } // 224.0.0.0/4 multicast + 240.0.0.0/4 reserved/broadcast
+        return true
+    }
+
+    private static func isPublicIpv6Bytes(_ bytes: [UInt8]) -> Bool {
+        guard bytes.count == 16 else { return false }
+        let b0 = bytes[0]
+        let b1 = bytes[1]
+
+        // ::/128 (unspecified) or ::1/128 (loopback)
+        if bytes[0..<15].allSatisfy({ $0 == 0 }) && (bytes[15] == 0 || bytes[15] == 1) {
             return false
         }
 
-        let parts = rawHost.split(separator: ".", omittingEmptySubsequences: false)
-        if parts.count == 4,
-           let a = Int(parts[0]), (0...255).contains(a),
-           let b = Int(parts[1]), (0...255).contains(b),
-           let c = Int(parts[2]), (0...255).contains(c),
-           let d = Int(parts[3]), (0...255).contains(d) {
-            _ = (c, d)
-            if a == 0 || a == 10 || a == 127 { return false }
-            if a == 169 && b == 254 { return false }
-            if a == 192 && b == 168 { return false }
-            if a == 172 && (16...31).contains(b) { return false }
+        // fc00::/7 (Unique Local Addresses: fc00:: through fdff::)
+        if (b0 & 0xFE) == 0xFC { return false }
+
+        // fe80::/10 (link-local) and fec0::/10 (deprecated site-local)
+        if b0 == 0xFE && ((b1 & 0xC0) == 0x80 || (b1 & 0xC0) == 0xC0) { return false }
+
+        // ff00::/8 (multicast)
+        if b0 == 0xFF { return false }
+
+        // IPv4-mapped (::ffff:0:0/96) and IPv4-compatible (::/96)
+        if bytes[0..<10].allSatisfy({ $0 == 0 }) {
+            if (bytes[10] == 0xFF && bytes[11] == 0xFF) || (bytes[10] == 0 && bytes[11] == 0) {
+                return isPublicIpv4Bytes(bytes[12], bytes[13], bytes[14], bytes[15])
+            }
+        }
+
+        // IPv4-translated (::ffff:0:0:0/96)
+        if bytes[0..<8].allSatisfy({ $0 == 0 }) &&
+            bytes[8] == 0xFF && bytes[9] == 0xFF &&
+            bytes[10] == 0 && bytes[11] == 0 {
+            return isPublicIpv4Bytes(bytes[12], bytes[13], bytes[14], bytes[15])
+        }
+
+        // NAT64 (64:ff9b::/96 and local-use 64:ff9b:1::/48)
+        if b0 == 0x00 && b1 == 0x64 && bytes[2] == 0xFF && bytes[3] == 0x9B {
+            if bytes[4..<12].allSatisfy({ $0 == 0 }) {
+                return isPublicIpv4Bytes(bytes[12], bytes[13], bytes[14], bytes[15])
+            }
+            if bytes[4] == 0 && bytes[5] == 1 {
+                return false
+            }
+        }
+
+        // 6to4 (2002::/16) embeds IPv4 in bytes 2..5
+        if b0 == 0x20 && b1 == 0x02 {
+            return isPublicIpv4Bytes(bytes[2], bytes[3], bytes[4], bytes[5])
         }
 
         return true
+    }
+
+    private static func parseIpv4Literal(_ host: String) -> [UInt8]? {
+        guard !host.isEmpty else { return nil }
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        guard !parts.isEmpty, parts.count <= 4, parts.allSatisfy({ !$0.isEmpty }) else {
+            return nil
+        }
+
+        var nums: [UInt64] = []
+        nums.reserveCapacity(parts.count)
+        for part in parts {
+            guard let parsed = parseIpv4Part(String(part)) else { return nil }
+            nums.append(parsed)
+        }
+
+        let value: UInt64
+        switch parts.count {
+        case 1:
+            guard nums[0] <= 0xFFFF_FFFF else { return nil }
+            value = nums[0]
+        case 2:
+            guard nums[0] <= 0xFF, nums[1] <= 0xFF_FFFF else { return nil }
+            value = (nums[0] << 24) | nums[1]
+        case 3:
+            guard nums[0] <= 0xFF, nums[1] <= 0xFF, nums[2] <= 0xFFFF else { return nil }
+            value = (nums[0] << 24) | (nums[1] << 16) | nums[2]
+        case 4:
+            guard nums.allSatisfy({ $0 <= 0xFF }) else { return nil }
+            value = (nums[0] << 24) | (nums[1] << 16) | (nums[2] << 8) | nums[3]
+        default:
+            return nil
+        }
+
+        return [
+            UInt8((value >> 24) & 0xFF),
+            UInt8((value >> 16) & 0xFF),
+            UInt8((value >> 8) & 0xFF),
+            UInt8(value & 0xFF)
+        ]
+    }
+
+    private static func parseIpv4Part(_ part: String) -> UInt64? {
+        guard !part.isEmpty else { return nil }
+        if part.hasPrefix("0x") || part.hasPrefix("0X") {
+            let hex = String(part.dropFirst(2))
+            guard !hex.isEmpty, hex.allSatisfy({ ("0"..."9").contains($0) || ("a"..."f").contains($0) || ("A"..."F").contains($0) }) else {
+                return nil
+            }
+            return UInt64(hex, radix: 16)
+        }
+        if part.count > 1 && part.hasPrefix("0") {
+            guard part.allSatisfy({ ("0"..."7").contains($0) }) else { return nil }
+            return UInt64(part, radix: 8)
+        }
+        guard part.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
+        return UInt64(part, radix: 10)
+    }
+
+    private static func parseIpv6Literal(_ host: String) -> [UInt8]? {
+        guard host.contains(":"),
+              host.allSatisfy({ ("0"..."9").contains($0) || ("a"..."f").contains($0) || $0 == ":" || $0 == "." }) else {
+            return nil
+        }
+        var addr = in6_addr()
+        let result = host.withCString { cStr in
+            inet_pton(AF_INET6, cStr, &addr)
+        }
+        guard result == 1 else { return nil }
+        return withUnsafeBytes(of: &addr) { Array($0) }
     }
 
     /// Performs an HTTP(S) request after validating URL safety (including across redirects),

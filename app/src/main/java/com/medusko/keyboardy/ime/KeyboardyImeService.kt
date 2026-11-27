@@ -1412,7 +1412,10 @@ class KeyboardyImeService : InputMethodService() {
                     if (!incognito) {
                         prefs.recordImageInserted()
                     }
-                    if (prefs.autoReturnToPreviousKeyboard) {
+                    if (prefs.autoSwitchToRegularTypingAfterInsert) {
+                        prefs.isRegularTypingMode = true
+                        applyTypingModeTransition(true)
+                    } else if (prefs.autoReturnToPreviousKeyboard) {
                         switchToPreviousKeyboard()
                     }
                 }
@@ -1426,7 +1429,10 @@ class KeyboardyImeService : InputMethodService() {
                         "App doesn't accept direct images — copied to clipboard! Paste in chat.",
                         Toast.LENGTH_SHORT
                     ).show()
-                    if (prefs.autoReturnToPreviousKeyboard) {
+                    if (prefs.autoSwitchToRegularTypingAfterInsert) {
+                        prefs.isRegularTypingMode = true
+                        applyTypingModeTransition(true)
+                    } else if (prefs.autoReturnToPreviousKeyboard) {
                         switchToPreviousKeyboard()
                     }
                 }

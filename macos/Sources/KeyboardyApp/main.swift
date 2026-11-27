@@ -34,6 +34,18 @@ if CommandLine.arguments.contains("--verify") {
     precondition(SearchFilter.gif.requiresAnimatedGif(for: "happy cat") == true, "GIF filter detection failed")
     precondition(SearchFilter.all.requiresAnimatedGif(for: "sunset wallpaper") == false, "Non-GIF query detection failed")
 
+    // Security & Privacy parity verification (HTTPS-only SSRF + AXSecureTextField blocking)
+    precondition(SearchParsers.isSafeHttpUrl("https://media.tenor.com/parrot.gif") == true, "Valid HTTPS URL rejected")
+    precondition(SearchParsers.isSafeHttpUrl("http://example.com/cleartext.png") == false, "Cleartext HTTP must be rejected")
+    precondition(SearchParsers.isSafeHttpUrl("https://0177.0.0.1/secret.png") == false, "Octal loopback must be rejected")
+    precondition(SearchParsers.isSafeHttpUrl("https://2130706433/secret.png") == false, "Decimal loopback must be rejected")
+    precondition(SearchParsers.isSafeHttpUrl("https://[::ffff:127.0.0.1]/secret.png") == false, "IPv4-mapped loopback must be rejected")
+    precondition(SearchParsers.isSafeHttpUrl("https://100.64.0.1/cgnat.png") == false, "CGNAT address must be rejected")
+    precondition(SearchParsers.isSafeHttpUrl("https://intranet/secret.png") == false, "Single-label LAN host must be rejected")
+    precondition(ImageCommitService.isSensitiveAccessibilityField(role: "AXSecureTextField", subrole: nil) == true, "AXSecureTextField must be blocked")
+    precondition(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Enter password") == true, "Password placeholder must be blocked")
+    precondition(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Message #general") == false, "Normal chat field should be allowed")
+
     MainActor.assumeIsolated {
         let suite = UserDefaults(suiteName: "com.medusko.keyboardy.verify.\(UUID().uuidString)")!
         let testPrefs = KeyboardyPrefs(defaults: suite)
