@@ -138,5 +138,63 @@ class ImePrivacyPolicyTest {
             KeyboardyImeService.ImePrefReaction.RE_RUN_SEARCH,
             KeyboardyImeService.classifyPrefChange(KeyboardyPrefs.KEY_NSFW_MODE)
         )
+        assertEquals(
+            KeyboardyImeService.ImePrefReaction.TYPING_MODE_UPDATE,
+            KeyboardyImeService.classifyPrefChange(KeyboardyPrefs.KEY_REGULAR_TYPING_MODE)
+        )
+    }
+
+    @Test
+    fun `shouldShowTypingSuggestions blocks passwords URIs emails and noSuggestions flags`() {
+        assertTrue(ImePrivacyPolicy.shouldShowTypingSuggestions(InputType.TYPE_CLASS_TEXT, "Message"))
+        assertFalse(ImePrivacyPolicy.shouldShowTypingSuggestions(InputType.TYPE_NULL))
+        assertFalse(ImePrivacyPolicy.shouldShowTypingSuggestions(InputType.TYPE_CLASS_NUMBER))
+        assertFalse(
+            ImePrivacyPolicy.shouldShowTypingSuggestions(
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            )
+        )
+        assertFalse(
+            ImePrivacyPolicy.shouldShowTypingSuggestions(
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            )
+        )
+        assertFalse(
+            ImePrivacyPolicy.shouldShowTypingSuggestions(
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            )
+        )
+        assertFalse(
+            ImePrivacyPolicy.shouldShowTypingSuggestions(
+                InputType.TYPE_CLASS_TEXT,
+                "Enter passcode"
+            )
+        )
+    }
+
+    @Test
+    fun `resolveEnterAction maps host EditorInfo actions accurately`() {
+        val sendSpec = ImePrivacyPolicy.resolveEnterAction(
+            InputType.TYPE_CLASS_TEXT,
+            EditorInfo.IME_ACTION_SEND
+        )
+        assertEquals("Send", sendSpec.label)
+        assertEquals(EditorInfo.IME_ACTION_SEND, sendSpec.editorActionId)
+        assertFalse(sendSpec.insertNewline)
+
+        val searchSpec = ImePrivacyPolicy.resolveEnterAction(
+            InputType.TYPE_CLASS_TEXT,
+            EditorInfo.IME_ACTION_SEARCH
+        )
+        assertEquals("Search", searchSpec.label)
+        assertEquals(EditorInfo.IME_ACTION_SEARCH, searchSpec.editorActionId)
+
+        val multiLineSpec = ImePrivacyPolicy.resolveEnterAction(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE,
+            EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        )
+        assertEquals("↵", multiLineSpec.label)
+        assertEquals(null, multiLineSpec.editorActionId)
+        assertTrue(multiLineSpec.insertNewline)
     }
 }

@@ -194,6 +194,10 @@ class KeyboardyPrefs(private val context: Context) {
         get() = settingsPrefs.getBoolean(KEY_FULL_SCREEN_MODE, false)
         set(value) = settingsPrefs.edit().putBoolean(KEY_FULL_SCREEN_MODE, value).apply()
 
+    var isRegularTypingMode: Boolean
+        get() = settingsPrefs.getBoolean(KEY_REGULAR_TYPING_MODE, false)
+        set(value) = settingsPrefs.edit().putBoolean(KEY_REGULAR_TYPING_MODE, value).apply()
+
     fun cycleGridColumns(): Int {
         val next = when (gridColumns) {
             3 -> 4
@@ -338,6 +342,7 @@ class KeyboardyPrefs(private val context: Context) {
         const val KEY_ENGINE_MODE = "engine_mode"
         const val KEY_GRID_COLUMNS = "grid_columns"
         const val KEY_FULL_SCREEN_MODE = "is_full_screen_mode"
+        const val KEY_REGULAR_TYPING_MODE = "is_regular_typing_mode"
 
         const val KEY_OPTIONAL_API_KEY = "optional_api_key"
         const val KEY_SEARCH_HISTORY_JSON = "search_history_json"

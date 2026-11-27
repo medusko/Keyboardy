@@ -21,6 +21,7 @@ import android.os.VibratorManager
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -87,11 +88,20 @@ class KeyboardyImeService : InputMethodService() {
     private var ivSearchIcon: ImageView? = null
     private var etSearchQuery: ImeSearchEditText? = null
     private var btnClearQuery: ImageView? = null
+    private var regularTypingBarContainer: LinearLayout? = null
+    private var ivRegularTypingBadgeIcon: ImageView? = null
+    private var tvRegularTypingStatus: TextView? = null
+    private var btnRegularPaste: TextView? = null
+    private var btnModeToggle: LinearLayout? = null
+    private var ivModeToggleIcon: ImageView? = null
+    private var tvModeToggleLabel: TextView? = null
     private var btnHistory: LinearLayout? = null
     private var ivHistoryIcon: ImageView? = null
     private var btnSettings: LinearLayout? = null
     private var ivSettingsIcon: ImageView? = null
     private var imeTopLine: View? = null
+    private var filterChipsScroll: HorizontalScrollView? = null
+    private var mainContentFrame: FrameLayout? = null
 
     private var selectionActionBar: LinearLayout? = null
     private var btnCtxPaste: TextView? = null
@@ -125,6 +135,8 @@ class KeyboardyImeService : InputMethodService() {
         val scale: KeyboardScale,
         val gridColumns: Int,
         val isFullScreen: Boolean,
+        val isRegularTypingMode: Boolean,
+        val enterKeyLabel: String,
         val bottomClearanceDp: Int,
         val isQwertyVisible: Boolean,
         val screenHeightPx: Int,
@@ -138,6 +150,8 @@ class KeyboardyImeService : InputMethodService() {
     private var currentFilter: SearchFilter = SearchFilter.ALL
     private var currentLayer: KeyboardLayer = KeyboardLayer.LETTERS
     private var isShiftActive: Boolean = false
+    private var isCapsLocked: Boolean = false
+    private var lastShiftTapTimeMs: Long = 0L
     private var isHistoryVisible: Boolean = false
     private var queryOriginatedFromHostEditor: Boolean = false
     private var lastCountedSearchQuery: String = ""
@@ -152,9 +166,10 @@ class KeyboardyImeService : InputMethodService() {
         mainHandler.post {
             when (classifyPrefChange(key)) {
                 ImePrefReaction.STYLE_UPDATE -> applyStyleIfChanged()
+                ImePrefReaction.TYPING_MODE_UPDATE -> applyTypingModeTransition(prefs.isRegularTypingMode)
                 ImePrefReaction.ENGINE_CHIP_UPDATE -> updateEngineChipUi()
                 ImePrefReaction.RE_RUN_SEARCH -> {
-                    if (getCurrentQuery().isNotBlank()) {
+                    if (!prefs.isRegularTypingMode && getCurrentQuery().isNotBlank()) {
                         triggerSearch(immediate = true, hideKeyboardOnStart = false)
                     }
                 }
@@ -192,11 +207,20 @@ class KeyboardyImeService : InputMethodService() {
         ivSearchIcon = root.findViewById(R.id.iv_search_icon)
         etSearchQuery = root.findViewById(R.id.et_search_query)
         btnClearQuery = root.findViewById(R.id.btn_clear_query)
+        regularTypingBarContainer = root.findViewById(R.id.regular_typing_bar_container)
+        ivRegularTypingBadgeIcon = root.findViewById(R.id.iv_regular_typing_badge_icon)
+        tvRegularTypingStatus = root.findViewById(R.id.tv_regular_typing_status)
+        btnRegularPaste = root.findViewById(R.id.btn_regular_paste)
+        btnModeToggle = root.findViewById(R.id.btn_mode_toggle)
+        ivModeToggleIcon = root.findViewById(R.id.iv_mode_toggle_icon)
+        tvModeToggleLabel = root.findViewById(R.id.tv_mode_toggle_label)
         btnHistory = root.findViewById(R.id.btn_history)
         ivHistoryIcon = root.findViewById(R.id.iv_history_icon)
         btnSettings = root.findViewById(R.id.btn_settings)
         ivSettingsIcon = root.findViewById(R.id.iv_settings_icon)
         imeTopLine = root.findViewById(R.id.ime_top_line)
+        filterChipsScroll = root.findViewById(R.id.filter_chips_scroll)
+        mainContentFrame = root.findViewById(R.id.main_content_frame)
 
         selectionActionBar = root.findViewById(R.id.selection_action_bar)
         btnCtxPaste = root.findViewById(R.id.btn_ctx_paste)
@@ -288,6 +312,25 @@ class KeyboardyImeService : InputMethodService() {
         btnBackKeyboard?.setOnClickListener { view ->
             performTapHaptic(view)
             switchToPreviousKeyboard()
+        }
+
+        // Toggle between Image & GIF Search Mode and Regular Typing Mode
+        btnModeToggle?.setOnClickListener { view ->
+            performTapHaptic(view)
+            val nextRegular = !prefs.isRegularTypingMode
+            prefs.isRegularTypingMode = nextRegular
+            applyTypingModeTransition(nextRegular)
+        }
+
+        // 1-Tap Paste directly into host app when in Regular Typing Mode
+        btnRegularPaste?.setOnClickListener { view ->
+            performTapHaptic(view)
+            val clipText = readClipboardText()
+            if (!clipText.isNullOrEmpty()) {
+                commitTextToHost(clipText)
+            } else {
+                Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+            }
         }
 
         // Interactive Search EditText callbacks (tap to position cursor, long-press/select for Copy/Cut/Paste)
@@ -414,13 +457,25 @@ class KeyboardyImeService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        applyStyleIfChanged()
 
         if (!restarting) {
             currentLayer = KeyboardLayer.LETTERS
+            isCapsLocked = false
             isShiftActive = false
             setHistoryPanelVisible(false)
             hideSelectionActionBar()
+
+            if (prefs.isRegularTypingMode) {
+                searchJob?.cancel()
+                suggestJob?.cancel()
+                headlessGoogleSearcher?.stopActiveLoading()
+                queryOriginatedFromHostEditor = false
+                setMiniQwertyVisible(true)
+                syncAutoShiftFromHost()
+                updateRegularTypingSuggestions()
+                applyStyleIfChanged()
+                return
+            }
 
             // Optional Auto-Search from Chat Box (OFF by default; blocked on password/sensitive/incognito fields)
             if (prefs.autoReadAndReplaceChatQuery &&
@@ -431,6 +486,7 @@ class KeyboardyImeService : InputMethodService() {
                     queryOriginatedFromHostEditor = true
                     etSearchQuery?.setQueryText(hostText, placeCursorAtEnd = true)
                     setMiniQwertyVisible(false)
+                    applyStyleIfChanged()
                     triggerSearch(immediate = true, hideKeyboardOnStart = true)
                     return
                 }
@@ -438,8 +494,178 @@ class KeyboardyImeService : InputMethodService() {
 
             // Default behavior: Start every new search session fresh & blank!
             resetToBlankSearch(showQwerty = true)
-        } else if (!ImePrivacyPolicy.shouldAllowAutoRead(info, packageName, R.id.et_optional_api_key)) {
-            queryOriginatedFromHostEditor = false
+            applyStyleIfChanged()
+        } else {
+            if (!ImePrivacyPolicy.shouldAllowAutoRead(info, packageName, R.id.et_optional_api_key)) {
+                queryOriginatedFromHostEditor = false
+            }
+            if (prefs.isRegularTypingMode) {
+                syncAutoShiftFromHost()
+                updateRegularTypingSuggestions()
+            }
+            applyStyleIfChanged()
+        }
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (prefs.isRegularTypingMode) {
+            if (!isCapsLocked) {
+                syncAutoShiftFromHost()
+            }
+            updateRegularTypingSuggestions()
+        }
+    }
+
+    private fun applyTypingModeTransition(isRegular: Boolean) {
+        searchJob?.cancel()
+        suggestJob?.cancel()
+        headlessGoogleSearcher?.stopActiveLoading()
+        progressSearching?.visibility = View.GONE
+        hideSelectionActionBar()
+        setHistoryPanelVisible(false)
+
+        isCapsLocked = false
+        isShiftActive = false
+        setMiniQwertyVisible(true)
+
+        if (isRegular) {
+            syncAutoShiftFromHost()
+            updateRegularTypingSuggestions()
+        } else {
+            updateShiftState(ThemePalette.forMode(prefs.isDarkMode))
+            updateWordSuggestions(getCurrentQuery())
+        }
+        applyStyleIfChanged()
+    }
+
+    private fun syncAutoShiftFromHost() {
+        if (isCapsLocked || currentLayer != KeyboardLayer.LETTERS) return
+        val info = currentInputEditorInfo
+        val ic = currentInputConnection
+        val shouldCap = if (info != null && ic != null &&
+            (info.inputType and android.text.InputType.TYPE_MASK_CLASS) == android.text.InputType.TYPE_CLASS_TEXT
+        ) {
+            try {
+                ic.getCursorCapsMode(info.inputType) != 0
+            } catch (_: Exception) {
+                false
+            }
+        } else {
+            false
+        }
+        if (isShiftActive != shouldCap) {
+            isShiftActive = shouldCap
+            updateShiftState(ThemePalette.forMode(prefs.isDarkMode))
+        }
+    }
+
+    private fun updateRegularTypingSuggestions() {
+        val info = currentInputEditorInfo
+        val palette = ThemePalette.forMode(prefs.isDarkMode)
+        if (!ImePrivacyPolicy.shouldShowTypingSuggestions(info)) {
+            suggestionBarScroll?.visibility = View.GONE
+            renderSuggestions(emptyList(), palette)
+            return
+        }
+        if (containerMiniQwerty?.visibility != View.GONE) {
+            suggestionBarScroll?.visibility = View.VISIBLE
+        }
+        val before = try {
+            currentInputConnection?.getTextBeforeCursor(32, 0)?.toString().orEmpty()
+        } catch (_: Exception) {
+            ""
+        }
+        val localSuggestions = SpellAndSuggestionEngine.getLocalTypingSuggestions(before)
+        renderSuggestions(localSuggestions, palette)
+    }
+
+    private fun commitTextToHost(text: String) {
+        val ic = currentInputConnection ?: return
+        try {
+            ic.commitText(text, 1)
+            if (!isCapsLocked) {
+                syncAutoShiftFromHost()
+            }
+            updateRegularTypingSuggestions()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun replaceCurrentWordInHost(suggestedWord: String) {
+        val ic = currentInputConnection ?: return
+        try {
+            val before = ic.getTextBeforeCursor(32, 0)?.toString().orEmpty()
+            val trailingTokenLen = before.takeLastWhile { !it.isWhitespace() }.length
+            ic.beginBatchEdit()
+            if (trailingTokenLen > 0) {
+                ic.deleteSurroundingText(trailingTokenLen, 0)
+            }
+            ic.commitText("$suggestedWord ", 1)
+            ic.endBatchEdit()
+            if (!isCapsLocked) {
+                syncAutoShiftFromHost()
+            }
+            updateRegularTypingSuggestions()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun backspaceInHostEditor(): Boolean {
+        val ic = currentInputConnection ?: return false
+        return try {
+            val selected = ic.getSelectedText(0)
+            if (!selected.isNullOrEmpty()) {
+                ic.commitText("", 1)
+            } else {
+                val before = ic.getTextBeforeCursor(2, 0)
+                if (before.isNullOrEmpty()) {
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                } else {
+                    val deleteCount = if (before.length == 2 && Character.isSurrogatePair(before[0], before[1])) {
+                        2
+                    } else {
+                        1
+                    }
+                    ic.deleteSurroundingText(deleteCount, 0)
+                }
+            }
+            if (!isCapsLocked) {
+                syncAutoShiftFromHost()
+            }
+            updateRegularTypingSuggestions()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun performHostEnterOrAction() {
+        val spec = ImePrivacyPolicy.resolveEnterAction(currentInputEditorInfo)
+        val ic = currentInputConnection ?: return
+        try {
+            if (spec.insertNewline) {
+                ic.commitText("\n", 1)
+            } else if (spec.editorActionId != null) {
+                val handled = ic.performEditorAction(spec.editorActionId)
+                if (!handled) {
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+                }
+            } else {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+            }
+            if (!isCapsLocked) {
+                syncAutoShiftFromHost()
+            }
+            updateRegularTypingSuggestions()
+        } catch (_: Exception) {
         }
     }
 
@@ -461,7 +687,7 @@ class KeyboardyImeService : InputMethodService() {
         gridAdapter?.submitList(emptyList())
         emptyStateContainer?.visibility = View.VISIBLE
         tvStatusMessage?.text =
-            "Type below to search Images & GIFs — or tap history for previous searches!"
+            "Type below to search Images & GIFs — or tap Type in the top bar to type directly into apps!"
         updateWordSuggestions("")
         if (showQwerty) {
             setMiniQwertyVisible(true)
@@ -581,8 +807,14 @@ class KeyboardyImeService : InputMethodService() {
         val scale = prefs.keyboardScale
         val gridCols = prefs.gridColumns
         val isFull = prefs.isFullScreenMode
+        val isRegular = prefs.isRegularTypingMode
+        val enterKeyLabel = if (isRegular) {
+            ImePrivacyPolicy.resolveEnterAction(currentInputEditorInfo).label
+        } else {
+            "Search"
+        }
         val bottomClearanceDp = prefs.bottomNavClearanceDp
-        val isQwertyVisible = containerMiniQwerty?.visibility != View.GONE
+        val isQwertyVisible = isRegular || containerMiniQwerty?.visibility != View.GONE
         val screenHeightPx = resources.displayMetrics.heightPixels
         val engineMode = prefs.engineMode
 
@@ -591,6 +823,8 @@ class KeyboardyImeService : InputMethodService() {
             scale = scale,
             gridColumns = gridCols,
             isFullScreen = isFull,
+            isRegularTypingMode = isRegular,
+            enterKeyLabel = enterKeyLabel,
             bottomClearanceDp = bottomClearanceDp,
             isQwertyVisible = isQwertyVisible,
             screenHeightPx = screenHeightPx,
@@ -605,7 +839,9 @@ class KeyboardyImeService : InputMethodService() {
 
         val themeChanged = prev == null || prev.isDark != next.isDark
         val scaleChanged = prev == null || prev.scale != next.scale
+        val modeChanged = prev == null || prev.isRegularTypingMode != next.isRegularTypingMode
         val heightOrSpacerChanged = themeChanged ||
+            modeChanged ||
             prev.isFullScreen != next.isFullScreen ||
             prev.isQwertyVisible != next.isQwertyVisible ||
             prev.bottomClearanceDp != next.bottomClearanceDp ||
@@ -617,6 +853,8 @@ class KeyboardyImeService : InputMethodService() {
         val fullScreenChipChanged = themeChanged || prev.isFullScreen != next.isFullScreen
         val keyboardPadChanged = themeChanged ||
             scaleChanged ||
+            modeChanged ||
+            prev.enterKeyLabel != next.enterKeyLabel ||
             prev.currentLayer != next.currentLayer ||
             containerMiniQwerty?.childCount == 0
 
@@ -624,16 +862,85 @@ class KeyboardyImeService : InputMethodService() {
         val density = resources.displayMetrics.density
         val strokePx = (1f * density).toInt().coerceAtLeast(1)
 
+        if (modeChanged || themeChanged) {
+            searchBarContainer?.visibility = if (isRegular) View.GONE else View.VISIBLE
+            regularTypingBarContainer?.visibility = if (isRegular) View.VISIBLE else View.GONE
+            btnHistory?.visibility = if (isRegular) View.GONE else View.VISIBLE
+            filterChipsScroll?.visibility = if (isRegular) View.GONE else View.VISIBLE
+            mainContentFrame?.visibility = if (isRegular) View.GONE else View.VISIBLE
+
+            if (isRegular) {
+                containerMiniQwerty?.visibility = View.VISIBLE
+                etSearchQuery?.setCursorActive(false)
+                if (!ImePrivacyPolicy.shouldShowTypingSuggestions(currentInputEditorInfo)) {
+                    suggestionBarScroll?.visibility = View.GONE
+                } else {
+                    suggestionBarScroll?.visibility = View.VISIBLE
+                }
+            } else {
+                etSearchQuery?.setCursorActive(isQwertyVisible)
+                suggestionBarScroll?.visibility = if (isQwertyVisible) View.VISIBLE else View.GONE
+            }
+
+            regularTypingBarContainer?.background = palette.createRoundedRect(
+                fillColor = palette.surface,
+                cornerRadiusPx = 20f * density,
+                strokeWidthPx = strokePx,
+                strokeColor = palette.border
+            )
+            ivRegularTypingBadgeIcon?.setColorFilter(palette.accentBlue)
+            tvRegularTypingStatus?.setTextColor(palette.textPrimary)
+            btnRegularPaste?.apply {
+                background = palette.createRoundedRect(
+                    fillColor = palette.surfaceVariant,
+                    cornerRadiusPx = 12f * density,
+                    strokeWidthPx = strokePx,
+                    strokeColor = palette.accentBlue
+                )
+                setTextColor(palette.textPrimary)
+                TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(palette.accentBlue))
+            }
+
+            btnModeToggle?.background = if (isRegular) {
+                palette.createKeyDrawable(
+                    isAccent = true,
+                    cornerRadiusPx = 8f * density,
+                    strokeWidthPx = strokePx
+                )
+            } else {
+                palette.createRoundedRect(
+                    fillColor = palette.surface,
+                    cornerRadiusPx = 8f * density,
+                    strokeWidthPx = strokePx,
+                    strokeColor = palette.accentBlue
+                )
+            }
+            ivModeToggleIcon?.setImageResource(
+                if (isRegular) R.drawable.ic_image_mode else R.drawable.ic_keyboard_type
+            )
+            val toggleTint = if (isRegular) Color.WHITE else palette.accentBlue
+            ivModeToggleIcon?.setColorFilter(toggleTint)
+            tvModeToggleLabel?.apply {
+                text = if (isRegular) "Images" else "Type"
+                setTextColor(if (isRegular) Color.WHITE else palette.textPrimary)
+            }
+            btnModeToggle?.contentDescription = if (isRegular) {
+                "Switch to Image and GIF Search Mode"
+            } else {
+                "Switch to Regular Typing Mode"
+            }
+        }
+
         if (heightOrSpacerChanged) {
             val bottomOffsetPx = if (isQwertyVisible) {
                 dpToPx(bottomClearanceDp)
             } else {
                 dpToPx(8)
             }
-            val targetContainerHeightPx = if (isFull) {
-                (screenHeightPx * 0.96f).toInt()
-            } else {
-                (screenHeightPx * 0.74f).toInt().coerceAtLeast(dpToPx(420))
+            val targetContainerHeightPx = when {
+                isRegular -> ViewGroup.LayoutParams.WRAP_CONTENT
+                isFull -> (screenHeightPx * 0.96f).toInt()
+                else -> (screenHeightPx * 0.74f).toInt().coerceAtLeast(dpToPx(420))
             }
 
             rootImeContainer?.let { root ->
@@ -892,9 +1199,11 @@ class KeyboardyImeService : InputMethodService() {
     }
 
     private fun setMiniQwertyVisible(visible: Boolean) {
+        val isRegular = prefs.isRegularTypingMode
         containerMiniQwerty?.visibility = if (visible) View.VISIBLE else View.GONE
-        suggestionBarScroll?.visibility = if (visible) View.VISIBLE else View.GONE
-        etSearchQuery?.setCursorActive(visible)
+        val showSuggestions = visible && (!isRegular || ImePrivacyPolicy.shouldShowTypingSuggestions(currentInputEditorInfo))
+        suggestionBarScroll?.visibility = if (showSuggestions) View.VISIBLE else View.GONE
+        etSearchQuery?.setCursorActive(visible && !isRegular)
         lastAppliedStyle = lastAppliedStyle?.copy(isQwertyVisible = visible)
 
         bottomNavSpacer?.let { spacer ->
@@ -975,11 +1284,15 @@ class KeyboardyImeService : InputMethodService() {
             }
 
             attachKeyTouchHandler(chipTv) {
-                queryOriginatedFromHostEditor = false
-                setHistoryPanelVisible(false)
-                etSearchQuery?.replaceCurrentWord(item.text)
-                updateWordSuggestions(getCurrentQuery())
-                triggerSearch(immediate = true, hideKeyboardOnStart = false)
+                if (prefs.isRegularTypingMode) {
+                    replaceCurrentWordInHost(item.text)
+                } else {
+                    queryOriginatedFromHostEditor = false
+                    setHistoryPanelVisible(false)
+                    etSearchQuery?.replaceCurrentWord(item.text)
+                    updateWordSuggestions(getCurrentQuery())
+                    triggerSearch(immediate = true, hideKeyboardOnStart = false)
+                }
             }
 
             container.addView(chipTv)
@@ -1157,6 +1470,7 @@ class KeyboardyImeService : InputMethodService() {
             tv.text = if (isShiftActive) base.uppercase() else base.lowercase()
         }
         shiftKeyView?.let { shiftTv ->
+            shiftTv.text = if (isCapsLocked) "⇪" else "⇧"
             shiftTv.setTextColor(if (isShiftActive) Color.WHITE else palette.keyText)
             shiftTv.background = palette.createKeyDrawable(
                 isAccent = isShiftActive,
@@ -1223,7 +1537,11 @@ class KeyboardyImeService : InputMethodService() {
                 }
 
                 val keyView = TextView(this).apply {
-                    text = if (isLetterKey && isShiftActive) keyLabel.uppercase() else keyLabel
+                    text = when {
+                        isShift && isCapsLocked -> "⇪"
+                        isLetterKey && isShiftActive -> keyLabel.uppercase()
+                        else -> keyLabel
+                    }
                     gravity = Gravity.CENTER
                     setTextColor(
                         if (isShift && isShiftActive) Color.WHITE else palette.keyText
@@ -1265,7 +1583,17 @@ class KeyboardyImeService : InputMethodService() {
                             setHistoryPanelVisible(false)
                             when {
                                 isShift -> {
-                                    isShiftActive = !isShiftActive
+                                    val now = System.currentTimeMillis()
+                                    if (isCapsLocked) {
+                                        isCapsLocked = false
+                                        isShiftActive = false
+                                    } else if (isShiftActive && (now - lastShiftTapTimeMs) < 450L) {
+                                        isCapsLocked = true
+                                        isShiftActive = true
+                                    } else {
+                                        isShiftActive = !isShiftActive
+                                    }
+                                    lastShiftTapTimeMs = now
                                     updateShiftState(palette)
                                 }
 
@@ -1281,13 +1609,21 @@ class KeyboardyImeService : InputMethodService() {
 
                                 else -> {
                                     val charToInsert = this.text.toString()
-                                    etSearchQuery?.insertTextAtCursor(charToInsert)
-                                    if (isShiftActive) {
-                                        isShiftActive = false
-                                        updateShiftState(palette)
+                                    if (prefs.isRegularTypingMode) {
+                                        if (isShiftActive && !isCapsLocked) {
+                                            isShiftActive = false
+                                            updateShiftState(palette)
+                                        }
+                                        commitTextToHost(charToInsert)
+                                    } else {
+                                        etSearchQuery?.insertTextAtCursor(charToInsert)
+                                        if (isShiftActive && !isCapsLocked) {
+                                            isShiftActive = false
+                                            updateShiftState(palette)
+                                        }
+                                        updateWordSuggestions(getCurrentQuery())
+                                        triggerSearch(immediate = false, hideKeyboardOnStart = false)
                                     }
-                                    updateWordSuggestions(getCurrentQuery())
-                                    triggerSearch(immediate = false, hideKeyboardOnStart = false)
                                 }
                             }
                         }
@@ -1310,7 +1646,11 @@ class KeyboardyImeService : InputMethodService() {
 
         val hideKeyboardBtn = createHideKeyboardButton(1.25f, palette)
         attachKeyTouchHandler(hideKeyboardBtn) {
-            setMiniQwertyVisible(false)
+            if (prefs.isRegularTypingMode) {
+                requestHideSelf(0)
+            } else {
+                setMiniQwertyVisible(false)
+            }
         }
 
         val layerToggleLabel = if (currentLayer == KeyboardLayer.LETTERS) "?123" else "ABC"
@@ -1326,33 +1666,55 @@ class KeyboardyImeService : InputMethodService() {
 
         val commaBtn = createActionKey(",", 0.75f, false, scale, palette)
         attachKeyTouchHandler(commaBtn) {
-            queryOriginatedFromHostEditor = false
-            setHistoryPanelVisible(false)
-            etSearchQuery?.insertTextAtCursor(",")
-            updateWordSuggestions(getCurrentQuery())
-            triggerSearch(immediate = false, hideKeyboardOnStart = false)
+            if (prefs.isRegularTypingMode) {
+                commitTextToHost(",")
+            } else {
+                queryOriginatedFromHostEditor = false
+                setHistoryPanelVisible(false)
+                etSearchQuery?.insertTextAtCursor(",")
+                updateWordSuggestions(getCurrentQuery())
+                triggerSearch(immediate = false, hideKeyboardOnStart = false)
+            }
         }
 
-        val spaceBtn = createActionKey("Space", 2.9f, false, scale, palette)
+        val spaceLabel = if (prefs.isRegularTypingMode) "Keyboardy" else "Space"
+        val spaceBtn = createActionKey(spaceLabel, 2.9f, false, scale, palette)
         attachKeyTouchHandler(spaceBtn) {
-            queryOriginatedFromHostEditor = false
-            setHistoryPanelVisible(false)
-            etSearchQuery?.insertTextAtCursor(" ")
-            updateWordSuggestions(getCurrentQuery())
+            if (prefs.isRegularTypingMode) {
+                commitTextToHost(" ")
+            } else {
+                queryOriginatedFromHostEditor = false
+                setHistoryPanelVisible(false)
+                etSearchQuery?.insertTextAtCursor(" ")
+                updateWordSuggestions(getCurrentQuery())
+            }
         }
 
         val periodBtn = createActionKey(".", 0.75f, false, scale, palette)
         attachKeyTouchHandler(periodBtn) {
-            queryOriginatedFromHostEditor = false
-            setHistoryPanelVisible(false)
-            etSearchQuery?.insertTextAtCursor(".")
-            updateWordSuggestions(getCurrentQuery())
-            triggerSearch(immediate = false, hideKeyboardOnStart = false)
+            if (prefs.isRegularTypingMode) {
+                commitTextToHost(".")
+            } else {
+                queryOriginatedFromHostEditor = false
+                setHistoryPanelVisible(false)
+                etSearchQuery?.insertTextAtCursor(".")
+                updateWordSuggestions(getCurrentQuery())
+                triggerSearch(immediate = false, hideKeyboardOnStart = false)
+            }
         }
 
-        val searchBtn = createActionKey("Search", 1.85f, true, scale, palette)
+        val actionLabel = if (prefs.isRegularTypingMode) {
+            ImePrivacyPolicy.resolveEnterAction(currentInputEditorInfo).label
+        } else {
+            "Search"
+        }
+        val searchBtn = createActionKey(actionLabel, 1.85f, true, scale, palette)
         attachKeyTouchHandler(searchBtn) {
-            triggerSearch(immediate = true, hideKeyboardOnStart = true)
+            if (prefs.isRegularTypingMode) {
+                performHostEnterOrAction()
+            } else {
+                triggerSearch(immediate = true, hideKeyboardOnStart = true)
+            }
         }
 
         bottomRow.addView(hideKeyboardBtn)
@@ -1390,13 +1752,20 @@ class KeyboardyImeService : InputMethodService() {
     private fun attachRepeatingBackspace(view: View) {
         val repeatRunnable = object : Runnable {
             override fun run() {
-                queryOriginatedFromHostEditor = false
-                val deleted = etSearchQuery?.backspaceAtCursor() == true
-                if (deleted) {
-                    performTapHaptic(view)
-                    updateWordSuggestions(getCurrentQuery())
-                    triggerSearch(immediate = false, hideKeyboardOnStart = false)
-                    mainHandler.postDelayed(this, 65L)
+                if (prefs.isRegularTypingMode) {
+                    if (backspaceInHostEditor()) {
+                        performTapHaptic(view)
+                        mainHandler.postDelayed(this, 65L)
+                    }
+                } else {
+                    queryOriginatedFromHostEditor = false
+                    val deleted = etSearchQuery?.backspaceAtCursor() == true
+                    if (deleted) {
+                        performTapHaptic(view)
+                        updateWordSuggestions(getCurrentQuery())
+                        triggerSearch(immediate = false, hideKeyboardOnStart = false)
+                        mainHandler.postDelayed(this, 65L)
+                    }
                 }
             }
         }
@@ -1406,10 +1775,14 @@ class KeyboardyImeService : InputMethodService() {
                 MotionEvent.ACTION_DOWN -> {
                     v.isPressed = true
                     performTapHaptic(v)
-                    queryOriginatedFromHostEditor = false
-                    if (etSearchQuery?.backspaceAtCursor() == true) {
-                        updateWordSuggestions(getCurrentQuery())
-                        triggerSearch(immediate = false, hideKeyboardOnStart = false)
+                    if (prefs.isRegularTypingMode) {
+                        backspaceInHostEditor()
+                    } else {
+                        queryOriginatedFromHostEditor = false
+                        if (etSearchQuery?.backspaceAtCursor() == true) {
+                            updateWordSuggestions(getCurrentQuery())
+                            triggerSearch(immediate = false, hideKeyboardOnStart = false)
+                        }
                     }
                     mainHandler.removeCallbacks(repeatRunnable)
                     mainHandler.postDelayed(repeatRunnable, 380L)
@@ -1528,6 +1901,7 @@ class KeyboardyImeService : InputMethodService() {
     enum class ImePrefReaction {
         NONE,
         STYLE_UPDATE,
+        TYPING_MODE_UPDATE,
         ENGINE_CHIP_UPDATE,
         RE_RUN_SEARCH
     }
@@ -1541,6 +1915,8 @@ class KeyboardyImeService : InputMethodService() {
                 KeyboardyPrefs.KEY_BOTTOM_CLEARANCE_DP,
                 KeyboardyPrefs.KEY_GRID_COLUMNS,
                 KeyboardyPrefs.KEY_FULL_SCREEN_MODE -> ImePrefReaction.STYLE_UPDATE
+
+                KeyboardyPrefs.KEY_REGULAR_TYPING_MODE -> ImePrefReaction.TYPING_MODE_UPDATE
 
                 KeyboardyPrefs.KEY_ENGINE_MODE -> ImePrefReaction.ENGINE_CHIP_UPDATE
 

@@ -34,6 +34,60 @@ object SpellAndSuggestionEngine {
         SuggestionItem("cheers", isDefaultKeyword = true)
     )
 
+    // Default quick-tap conversational starters for offline Regular Typing Mode
+    val DEFAULT_TYPING_SUGGESTIONS = listOf(
+        SuggestionItem("I"),
+        SuggestionItem("Hey"),
+        SuggestionItem("The"),
+        SuggestionItem("Thanks"),
+        SuggestionItem("Yes"),
+        SuggestionItem("Sounds"),
+        SuggestionItem("What"),
+        SuggestionItem("Good")
+    )
+
+    private val CONTRACTION_TYPO_MAP = mapOf(
+        "im" to "I'm",
+        "ive" to "I've",
+        "ill" to "I'll",
+        "id" to "I'd",
+        "dont" to "don't",
+        "doesnt" to "doesn't",
+        "didnt" to "didn't",
+        "cant" to "can't",
+        "wont" to "won't",
+        "isnt" to "isn't",
+        "arent" to "aren't",
+        "wasnt" to "wasn't",
+        "youre" to "you're",
+        "theyre" to "they're",
+        "were" to "we're",
+        "thats" to "that's",
+        "whats" to "what's",
+        "lets" to "let's"
+    )
+
+    private val EVERYDAY_TYPING_VOCABULARY = listOf(
+        "the", "and", "that", "have", "for", "not", "with", "you", "this", "but",
+        "from", "they", "say", "will", "would", "there", "their", "what", "about",
+        "which", "when", "make", "can", "like", "time", "just", "know", "take",
+        "people", "into", "your", "good", "some", "could", "them", "other", "than",
+        "then", "now", "look", "only", "come", "over", "think", "also", "back",
+        "after", "how", "our", "work", "first", "well", "way", "even", "new",
+        "want", "because", "any", "these", "give", "day", "most", "today", "tonight",
+        "tomorrow", "going", "where", "right", "still", "should", "need", "really",
+        "something", "already", "message", "hello", "hey", "thanks", "thank", "please",
+        "sorry", "awesome", "great", "sounds", "perfect", "okay", "sure", "maybe",
+        "keyboard", "keyboardy", "test", "testing", "working", "check", "update", "later",
+        "soon", "type", "typing", "text", "chat", "app", "send", "open", "close", "here"
+    )
+
+    private val SINGLE_WORD_TYPING_VOCABULARY: List<String> by lazy {
+        (EVERYDAY_TYPING_VOCABULARY + VOCABULARY)
+            .filter { !it.contains(' ') }
+            .distinct()
+    }
+
     // Direct typo corrections for frequent typing mistakes
     private val COMMON_TYPO_MAP = mapOf(
         "teh" to "the",
@@ -169,6 +223,93 @@ object SpellAndSuggestionEngine {
             bestCorrection?.let { correction ->
                 if (seen.add(correction)) {
                     results.add(0, SuggestionItem(text = correction, isSpellCorrection = true))
+                }
+            }
+        }
+
+        return results.take(5)
+    }
+
+    /**
+     * Strictly local, zero-network word completions & typo/contraction fixes for Regular Typing Mode.
+     * Never transmits host app text over the network and preserves leading capitalization.
+     */
+    fun getLocalTypingSuggestions(textBeforeCursor: String): List<SuggestionItem> {
+        if (textBeforeCursor.isEmpty() || textBeforeCursor.last().isWhitespace()) {
+            return DEFAULT_TYPING_SUGGESTIONS
+        }
+        val rawToken = textBeforeCursor.takeLastWhile { !it.isWhitespace() }
+            .trimStart { !it.isLetter() && it != '\'' }
+        val cleanLetters = rawToken.filter { it.isLetter() }
+        if (cleanLetters.isEmpty()) {
+            return emptyList()
+        }
+
+        val lower = cleanLetters.lowercase()
+        val isCapitalized = cleanLetters.first().isUpperCase()
+        val isAllCaps = cleanLetters.length > 1 && cleanLetters.all { it.isUpperCase() }
+
+        fun applyCase(word: String): String = when {
+            isAllCaps -> word.uppercase()
+            isCapitalized -> word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+            else -> word
+        }
+
+        val results = mutableListOf<SuggestionItem>()
+        val seen = mutableSetOf<String>()
+
+        CONTRACTION_TYPO_MAP[lower]?.let { contraction ->
+            val cased = applyCase(contraction)
+            if (seen.add(cased.lowercase())) {
+                results.add(SuggestionItem(text = cased, isSpellCorrection = true))
+            }
+        }
+
+        COMMON_TYPO_MAP[lower]?.let { correction ->
+            if (!correction.contains(' ')) {
+                val cased = applyCase(correction)
+                if (seen.add(cased.lowercase())) {
+                    results.add(SuggestionItem(text = cased, isSpellCorrection = true))
+                }
+            }
+        }
+
+        val combinedVocab = SINGLE_WORD_TYPING_VOCABULARY
+        for (word in combinedVocab) {
+            if (word == lower) {
+                val cased = applyCase(word)
+                if (seen.add(cased.lowercase())) {
+                    results.add(SuggestionItem(text = cased, isSpellCorrection = false))
+                }
+                break
+            }
+        }
+
+        for (word in combinedVocab) {
+            if (word.startsWith(lower) && word != lower) {
+                val cased = applyCase(word)
+                if (seen.add(cased.lowercase())) {
+                    results.add(SuggestionItem(text = cased, isSpellCorrection = false))
+                    if (results.size >= 5) break
+                }
+            }
+        }
+
+        if (results.isEmpty() && lower.length >= 3) {
+            var bestCorrection: String? = null
+            var bestDistance = Int.MAX_VALUE
+            for (candidate in combinedVocab) {
+                if (kotlin.math.abs(candidate.length - lower.length) > 2) continue
+                val dist = levenshteinDistance(lower, candidate)
+                if (dist in 1..2 && dist < bestDistance) {
+                    bestDistance = dist
+                    bestCorrection = candidate
+                }
+            }
+            bestCorrection?.let { correction ->
+                val cased = applyCase(correction)
+                if (seen.add(cased.lowercase())) {
+                    results.add(0, SuggestionItem(text = cased, isSpellCorrection = true))
                 }
             }
         }

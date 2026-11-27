@@ -98,10 +98,12 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var cardSettings: LinearLayout
     private lateinit var tvSettingsHeader: TextView
+    private lateinit var cbRegularTypingMode: CheckBox
     private lateinit var cbAutoReturn: CheckBox
     private lateinit var cbAutoReadChat: CheckBox
     private lateinit var cbNsfwMode: CheckBox
     private lateinit var cbFullScreenMode: CheckBox
+    private var isSyncingCheckboxes: Boolean = false
 
     private lateinit var cardThemeMode: LinearLayout
     private lateinit var tvThemeModeHeader: TextView
@@ -144,12 +146,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val settingsPrefChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        runOnUiThread {
+            syncCheckboxesFromPrefs()
+            applyThemeAndState()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         prefs = KeyboardyPrefs(this)
         prefs.registerPrivateListener(prefChangeListener)
+        prefs.registerListener(settingsPrefChangeListener)
 
         rootScreenContainer = findViewById(R.id.root_screen_container)
         topAppBar = findViewById(R.id.top_app_bar)
@@ -237,6 +247,7 @@ class MainActivity : AppCompatActivity() {
 
         cardSettings = findViewById(R.id.card_settings)
         tvSettingsHeader = findViewById(R.id.tv_settings_header)
+        cbRegularTypingMode = findViewById(R.id.cb_regular_typing_mode)
         cbAutoReturn = findViewById(R.id.cb_auto_return_gboard)
         cbAutoReadChat = findViewById(R.id.cb_auto_read_chat_text)
         cbNsfwMode = findViewById(R.id.cb_nsfw_mode)
@@ -279,16 +290,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Load saved preferences
-        cbAutoReturn.isChecked = prefs.autoReturnToPreviousKeyboard
-        cbAutoReadChat.isChecked = prefs.autoReadAndReplaceChatQuery
-        if (!BuildConfig.ENABLE_NSFW) {
-            cbNsfwMode.visibility = View.GONE
-            prefs.nsfwModeEnabled = false
-        } else {
-            cbNsfwMode.visibility = View.VISIBLE
-            cbNsfwMode.isChecked = prefs.nsfwModeEnabled
-        }
-        cbFullScreenMode.isChecked = prefs.isFullScreenMode
+        syncCheckboxesFromPrefs()
         etOptionalApiKey.setText(prefs.optionalApiKey)
 
         // Info IconButton -> Open Lagatron-style "About Keyboardy" Dialog
@@ -361,6 +363,7 @@ class MainActivity : AppCompatActivity() {
                 val uri = clip.getItemAt(0).uri
                 if (uri != null) {
                     sandboxReceivedContainer.visibility = View.VISIBLE
+                    ivSandboxReceived.visibility = View.VISIBLE
                     val mime = contentResolver.getType(uri) ?: "image/*"
                     tvSandboxReceivedInfo.text =
                         "Inserted directly via CommitContent!\nMIME: $mime"
@@ -374,20 +377,49 @@ class MainActivity : AppCompatActivity() {
             null
         }
 
+        etChatSandbox.setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                val typedText = v.text?.toString()?.trim().orEmpty()
+                if (typedText.isNotEmpty()) {
+                    sandboxReceivedContainer.visibility = View.VISIBLE
+                    ivSandboxReceived.visibility = View.GONE
+                    tvSandboxReceivedInfo.text = "Sent via Regular Typing Mode:\n\"$typedText\""
+                    etChatSandbox.setText("")
+                }
+                true
+            } else {
+                false
+            }
+        }
+
         // Save Preferences
+        cbRegularTypingMode.setOnCheckedChangeListener { _, isChecked ->
+            if (!isSyncingCheckboxes) {
+                prefs.isRegularTypingMode = isChecked
+            }
+        }
         cbAutoReturn.setOnCheckedChangeListener { _, isChecked ->
-            prefs.autoReturnToPreviousKeyboard = isChecked
+            if (!isSyncingCheckboxes) {
+                prefs.autoReturnToPreviousKeyboard = isChecked
+            }
         }
         cbAutoReadChat.setOnCheckedChangeListener { _, isChecked ->
-            prefs.autoReadAndReplaceChatQuery = isChecked
+            if (!isSyncingCheckboxes) {
+                prefs.autoReadAndReplaceChatQuery = isChecked
+            }
         }
         cbNsfwMode.setOnCheckedChangeListener { _, isChecked ->
-            prefs.nsfwModeEnabled = isChecked
+            if (!isSyncingCheckboxes) {
+                prefs.nsfwModeEnabled = isChecked
+            }
         }
         cbFullScreenMode.setOnCheckedChangeListener { _, isChecked ->
-            prefs.isFullScreenMode = isChecked
+            if (!isSyncingCheckboxes) {
+                prefs.isFullScreenMode = isChecked
+            }
         }
         btnSaveSettings.setOnClickListener {
+            prefs.isRegularTypingMode = cbRegularTypingMode.isChecked
             prefs.autoReturnToPreviousKeyboard = cbAutoReturn.isChecked
             prefs.autoReadAndReplaceChatQuery = cbAutoReadChat.isChecked
             prefs.nsfwModeEnabled = cbNsfwMode.isChecked
@@ -423,9 +455,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun syncCheckboxesFromPrefs() {
+        isSyncingCheckboxes = true
+        cbRegularTypingMode.isChecked = prefs.isRegularTypingMode
+        cbAutoReturn.isChecked = prefs.autoReturnToPreviousKeyboard
+        cbAutoReadChat.isChecked = prefs.autoReadAndReplaceChatQuery
+        if (!BuildConfig.ENABLE_NSFW) {
+            cbNsfwMode.visibility = View.GONE
+            prefs.nsfwModeEnabled = false
+        } else {
+            cbNsfwMode.visibility = View.VISIBLE
+            cbNsfwMode.isChecked = prefs.nsfwModeEnabled
+        }
+        cbFullScreenMode.isChecked = prefs.isFullScreenMode
+        isSyncingCheckboxes = false
+    }
+
     override fun onResume() {
         super.onResume()
         adView?.resume()
+        syncCheckboxesFromPrefs()
         updateImeStatusBanner()
         updateQuotaStatsUi()
     }
@@ -437,6 +486,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         prefs.unregisterPrivateListener(prefChangeListener)
+        prefs.unregisterListener(settingsPrefChangeListener)
         try {
             adView?.destroy()
             adView = null
@@ -593,9 +643,9 @@ class MainActivity : AppCompatActivity() {
         }
         scrollContent.addView(bodyText)
 
-        // Section Label: "Release Candidate 2 & What's New"
+        // Section Label: "Release Candidate 3 & What's New"
         val sectionRcLabel = TextView(this).apply {
-            text = "Release Candidate 2 & What's New"
+            text = "Release Candidate 3 & What's New"
             setTextColor(palette.accentBlue)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             typeface = Typeface.DEFAULT_BOLD
@@ -626,11 +676,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val whatsNewText = TextView(this).apply {
-            text = "• Compile-time Unfiltered Mode & Ad flags for Google Play compliance\n" +
-                   "• Community support & GitHub Sponsor resource links\n" +
-                   "• Solid boundary bar directly on top of the keyboard area\n" +
-                   "• Instant Settings button directly in keyboard top bar\n" +
-                   "• Unified Medusko obsidian & gold app icon\n" +
+            text = "• Regular Typing Mode toggle in keyboard top bar & Settings — type directly into any app without switching keyboards\n" +
+                   "• Smart Enter/Send/Search/Go action key, Caps Lock, 1-tap Paste & offline local word suggestions in Regular Typing Mode\n" +
+                   "• Compile-time Unfiltered Mode & Ad flags for Google Play compliance\n" +
+                   "• Instant Settings button & solid boundary bar on top of the keyboard\n" +
                    "• Hybrid Google WebView + Instant Web engine with Tenor GIFs"
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
@@ -771,7 +820,7 @@ class MainActivity : AppCompatActivity() {
 
         // Version Footer
         val footerText = TextView(this).apply {
-            text = "Keyboardy v$vName (Build $vCode) • Release Candidate 2 • Built for Android 15 / Pixel\nDesigned & Engineered by Medusko"
+            text = "Keyboardy v$vName (Build $vCode) • Release Candidate 3 • Built for Android 15 / Pixel\nDesigned & Engineered by Medusko"
             setTextColor(palette.textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
             typeface = Typeface.DEFAULT_BOLD
@@ -974,7 +1023,7 @@ class MainActivity : AppCompatActivity() {
         tvQuotaTierNote.setTextColor(palette.textSecondary)
 
         // Checkboxes
-        for (cb in listOf(cbAutoReturn, cbAutoReadChat, cbNsfwMode, cbFullScreenMode)) {
+        for (cb in listOf(cbRegularTypingMode, cbAutoReturn, cbAutoReadChat, cbNsfwMode, cbFullScreenMode)) {
             cb.setTextColor(palette.textPrimary)
             cb.buttonTintList = ColorStateList.valueOf(palette.accentBlue)
         }

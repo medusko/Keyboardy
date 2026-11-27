@@ -213,7 +213,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Tap the input box below, switch to Keyboardy, search &amp; tap an image. It will insert right here via Android's CommitContent API!"
+                    android:text="Tap the input box below, switch to Keyboardy, search &amp; tap an image to insert via CommitContent — or tap Type in the keyboard bar to test Regular Typing Mode directly!"
                     android:textColor="#B8C2D4"
                     android:textSize="12.5sp" />
 
@@ -650,7 +650,7 @@
 
             </LinearLayout>
 
-            <!-- Card 4: Search Behavior Preferences -->
+            <!-- Card 4: Typing & Search Behavior Preferences -->
             <LinearLayout
                 android:id="@+id/card_settings"
                 android:layout_width="match_parent"
@@ -663,16 +663,26 @@
                     android:id="@+id/tv_settings_header"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Search Behavior"
+                    android:text="Typing &amp; Search Behavior"
                     android:textColor="#2E6BD9"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <CheckBox
-                    android:id="@+id/cb_auto_return_gboard"
+                    android:id="@+id/cb_regular_typing_mode"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    android:checked="false"
+                    android:text="Regular Typing Mode (type text directly into apps without switching keyboards; toggle anytime via Type / Images in the keyboard bar)"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/cb_auto_return_gboard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:checked="true"
                     android:text="Auto-switch back to default keyboard after inserting image"
                     android:textColor="#FFFFFF"

@@ -40,4 +40,20 @@ class SpellAndSuggestionEngineTest {
         assertTrue(haplySuggestions.isNotEmpty())
         assertTrue(haplySuggestions.any { it.isSpellCorrection })
     }
+
+    @Test
+    fun testLocalTypingSuggestionsPreservesCaseAndContractions() {
+        val blank = SpellAndSuggestionEngine.getLocalTypingSuggestions("")
+        assertTrue(blank.isNotEmpty())
+        assertTrue(blank.any { it.text == "Hey" })
+
+        val contraction = SpellAndSuggestionEngine.getLocalTypingSuggestions("Hello dont")
+        assertTrue(contraction.isNotEmpty())
+        assertEquals("don't", contraction.first().text)
+        assertTrue(contraction.first().isSpellCorrection)
+
+        val capitalized = SpellAndSuggestionEngine.getLocalTypingSuggestions("Teh")
+        assertTrue(capitalized.isNotEmpty())
+        assertEquals("The", capitalized.first().text)
+    }
 }
