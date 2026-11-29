@@ -669,9 +669,9 @@ class MainActivity : AppCompatActivity() {
         }
         scrollContent.addView(bodyText)
 
-        // Section Label: "Release Candidate 3 & What's New"
+        // Section Label: "What's New in v1.1.0"
         val sectionRcLabel = TextView(this).apply {
-            text = "Release Candidate 3 & What's New"
+            text = "What's New in v1.1.0"
             setTextColor(palette.accentBlue)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             typeface = Typeface.DEFAULT_BOLD
@@ -846,7 +846,7 @@ class MainActivity : AppCompatActivity() {
 
         // Version Footer
         val footerText = TextView(this).apply {
-            text = "Keyboardy v$vName (Build $vCode) • Release Candidate 3 • Built for Android 15 / Pixel\nDesigned & Engineered by Medusko"
+            text = "Keyboardy v$vName (Build $vCode) • Built for Android 15 / Pixel\nDesigned & Engineered by Medusko"
             setTextColor(palette.textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
             typeface = Typeface.DEFAULT_BOLD

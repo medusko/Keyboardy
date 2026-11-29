@@ -1,9 +1,9 @@
 import Foundation
 
 public enum KeyboardyVersion {
-    public static let versionName = "1.0.1-RC2-Beta"
-    public static let buildNumber = "9"
-    public static let releaseDate = "2026-11-04"
+    public static let versionName = "1.1.0"
+    public static let buildNumber = "10"
+    public static let releaseDate = "2026-11-28"
 
     public static var displayString: String {
         "v\(versionName)"

@@ -26,8 +26,8 @@ android {
         applicationId = "com.medusko.keyboardy"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.0.1-RC3"
+        versionCode = 14
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
