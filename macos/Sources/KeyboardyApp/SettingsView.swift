@@ -296,7 +296,7 @@ struct SettingsView: View {
                         // Row 3: Restore Clipboard
                         settingToggleRow(
                             title: "Preserve Text Clipboard After Auto-Paste",
-                            subtitle: "Restores your previous copied text 450ms after inserting an image",
+                            subtitle: "Restores your previous copied text 3 seconds after inserting an image",
                             isOn: $prefs.restoreClipboardAfterAutoPaste
                         )
                     }
@@ -381,6 +381,47 @@ struct SettingsView: View {
 
                         rowDivider
 
+                        // Row 3B: Thumbnail Scale & Columns (Break 3x Grid) — matching Android
+                        VStack(alignment: .leading, spacing: 7) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Thumbnail Scale & Columns (Break 3x Grid)")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(palette.textPrimary)
+                                Text("Scale thumbnails up to view full-width uncropped images, or down for compact browsing")
+                                    .font(.system(size: 10.5))
+                                    .foregroundColor(palette.textSecondary)
+                            }
+
+                            HStack(spacing: 6) {
+                                segmentedPillButton(
+                                    title: "1x Feed",
+                                    isSelected: prefs.gridColumns == 1
+                                ) {
+                                    prefs.gridColumns = 1
+                                }
+                                segmentedPillButton(
+                                    title: "2x Large",
+                                    isSelected: prefs.gridColumns == 2
+                                ) {
+                                    prefs.gridColumns = 2
+                                }
+                                segmentedPillButton(
+                                    title: "3x Grid",
+                                    isSelected: prefs.gridColumns == 3
+                                ) {
+                                    prefs.gridColumns = 3
+                                }
+                                segmentedPillButton(
+                                    title: "4x Compact",
+                                    isSelected: prefs.gridColumns == 4
+                                ) {
+                                    prefs.gridColumns = 4
+                                }
+                            }
+                        }
+
+                        rowDivider
+
                         // Row 4: Unfiltered Mode
                         settingToggleRow(
                             title: "Unfiltered Mode (SafeSearch Off)",
@@ -403,19 +444,52 @@ struct SettingsView: View {
                         rowDivider
 
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Optional SerpApi or Brave Search API Key")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundColor(palette.textPrimary)
-                            Text("Leave blank to use the 100% free built-in Hybrid (G + ⚡) engine with unlimited searches.")
-                                .font(.system(size: 10.5))
-                                .foregroundColor(palette.textSecondary)
+                            HStack(alignment: .center) {
+                                Text("API Key")
+                                    .font(.system(size: 12.5, weight: .bold))
+                                    .foregroundColor(palette.accentBlue)
+
+                                Spacer()
+
+                                Button(action: {
+                                    prefs.isShowingApiKeyInfo.toggle()
+                                }) {
+                                    Image(systemName: "info.circle.fill")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundColor(palette.accentBlue)
+                                }
+                                .buttonStyle(.plain)
+                                .help("Why might someone want to use an API Key?")
+                                .popover(isPresented: $prefs.isShowingApiKeyInfo, arrowEdge: .leading) {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "info.circle.fill")
+                                                .foregroundColor(palette.accentBlue)
+                                                .font(.system(size: 14, weight: .bold))
+                                            Text("Why might someone want to use an API Key?")
+                                                .font(.system(size: 12.5, weight: .bold))
+                                                .foregroundColor(palette.accentBlue)
+                                        }
+
+                                        Text("The built-in Hybrid engine is 100% free and unlimited, so most users never need a key. However, if you use a heavy VPN or shared corporate Wi-Fi, Google's public web search can occasionally serve temporary IP CAPTCHAs. Adding a free Brave Search API key (2,000 free searches/month) or SerpApi key (100 free searches/month) bypasses web CAPTCHAs completely and fetches direct JSON in a single call.")
+                                            .font(.system(size: 11.5))
+                                            .foregroundColor(palette.textPrimary)
+                                            .lineSpacing(2.5)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .padding(14)
+                                    .frame(width: 340)
+                                    .background(palette.surface)
+                                    .preferredColorScheme(prefs.isDarkMode ? .dark : .light)
+                                }
+                            }
 
                             HStack(spacing: 6) {
                                 Image(systemName: "key.fill")
                                     .font(.system(size: 11))
                                     .foregroundColor(palette.textSecondary)
 
-                                TextField("Paste optional API key (or leave empty for free Hybrid)...", text: $prefs.optionalApiKey)
+                                TextField("Optional Brave or SerpApi Key (Leave blank for Free Hybrid)", text: $prefs.optionalApiKey)
                                     .textFieldStyle(.plain)
                                     .font(.system(size: 11.5, design: .monospaced))
                                     .foregroundColor(palette.textPrimary)
@@ -438,6 +512,46 @@ struct SettingsView: View {
                                     .stroke(palette.border, lineWidth: 1)
                             )
                         }
+                    }
+
+                    // =====================================================
+                    // SECTION 5: HELP — WHAT THE IMAGE BADGES MEAN
+                    // =====================================================
+                    sectionGroup(header: "WHAT THE IMAGE BADGES MEAN") {
+                        Text("Each thumbnail in the search grid shows a corner badge indicating its source and format:")
+                            .font(.system(size: 11))
+                            .foregroundColor(palette.textSecondary)
+
+                        VStack(alignment: .leading, spacing: 7) {
+                            badgeLegendItem(
+                                badge: "⚡",
+                                title: "Thunderbolt Badge (Instant Web Search)",
+                                detail: "Fetched via our ultra-fast async HTTPS engine in ~150ms so high-res images & Tenor GIFs appear immediately."
+                            )
+                            badgeLegendItem(
+                                badge: "G",
+                                title: "Google Badge (Headless Google WebView)",
+                                detail: "Fetched via an invisible background WebView querying Google Images (udm=2) directly on your Mac."
+                            )
+                            badgeLegendItem(
+                                badge: "B",
+                                title: "API Badge (Optional Brave / SerpApi)",
+                                detail: "Fetched via your custom API key if configured above."
+                            )
+                            badgeLegendItem(
+                                badge: "GIF",
+                                title: "Top-Right Badge (Animated GIF)",
+                                detail: "Indicates a looping animated GIF that plays inside the grid and pastes as an animation in your chat."
+                            )
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(palette.surfaceVariant)
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(palette.border, lineWidth: 1)
+                        )
                     }
                 }
                 .padding(14)
@@ -996,5 +1110,29 @@ struct SettingsView: View {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(palette.border, lineWidth: 1)
         )
+    }
+
+    @ViewBuilder
+    private func badgeLegendItem(badge: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(badge)
+                .font(.system(size: 10, weight: .heavy, design: .rounded))
+                .foregroundColor(.white)
+                .frame(minWidth: 26)
+                .padding(.vertical, 2)
+                .padding(.horizontal, 4)
+                .background(badge == "GIF" ? palette.accentBlue : Color.black.opacity(0.65))
+                .cornerRadius(4)
+
+            VStack(alignment: .leading, spacing: 1.5) {
+                Text(title)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(palette.textPrimary)
+                Text(detail)
+                    .font(.system(size: 10.5))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }

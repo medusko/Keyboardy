@@ -53,7 +53,21 @@ if CommandLine.arguments.contains("--verify") {
         precondition(testPrefs.isDarkMode == true && testPrefs.statusBarBadgeStyle == .keyboardyWhiteIcon, "Night mode must select White Icon")
         testPrefs.applyThemeMode(.light, syncIcon: true)
         precondition(testPrefs.isDarkMode == false && testPrefs.statusBarBadgeStyle == .keyboardyBlackIcon, "Light mode must select Black Icon")
+        precondition(testPrefs.autoReadSelectedOrChatText == false, "Auto-read must default to false (opt-in privacy parity)")
+        precondition(testPrefs.gridColumns == 3, "Default gridColumns must be 3")
+        precondition(testPrefs.cycleGridColumns() == 4, "3x must cycle to 4x")
+        precondition(testPrefs.cycleGridColumns() == 1, "4x must cycle to 1x")
+        precondition(testPrefs.gridTileHeight(for: 1) > testPrefs.gridTileHeight(for: 4), "1x feed tile height must exceed 4x compact")
     }
+
+    precondition(SearchFilter.transparent.displayName == "Transparent", "Transparent filter label parity failed")
+    precondition(SearchFilter.transparent.buildEffectiveQuery("tomato png") == "tomato png transparent", "Token-deduped transparent query failed")
+    let mixedGifHtml = """
+    <a class="iusc" m="{&quot;murl&quot;:&quot;https://example.com/static.jpg&quot;,&quot;turl&quot;:&quot;https://tse1.mm.bing.net/th?id=OIP.1&quot;,&quot;t&quot;:&quot;Static&quot;}"></a>
+    <a class="iusc" m="{&quot;murl&quot;:&quot;https://example.com/anim.gif&quot;,&quot;turl&quot;:&quot;https://tse2.mm.bing.net/th?id=OIP.2&quot;,&quot;t&quot;:&quot;Animated&quot;}"></a>
+    """
+    let gifOnly = SearchParsers.parseBingAsyncImagesHtml(mixedGifHtml, forceGifHint: true)
+    precondition(gifOnly.count == 1 && gifOnly[0].fullImageUrl == "https://example.com/anim.gif", "GIF type prioritization parity failed")
 
     print("✅ Keyboardy macOS verification passed (parsers, magic bytes, GIF filter detection, and Night=White / Light=Black icons)!")
     exit(0)

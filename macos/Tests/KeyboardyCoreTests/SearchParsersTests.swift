@@ -56,7 +56,8 @@ final class SearchParsersTests: XCTestCase {
         XCTAssertEqual(SearchFilter.all.buildEffectiveQuery("party parrot"), "party parrot")
         XCTAssertEqual(SearchFilter.gif.buildEffectiveQuery("party parrot"), "party parrot gif")
         XCTAssertEqual(SearchFilter.gif.buildEffectiveQuery("party parrot gif"), "party parrot gif")
-        XCTAssertEqual(SearchFilter.transparent.buildEffectiveQuery("doge"), "doge transparent png sticker")
+        XCTAssertEqual(SearchFilter.transparent.buildEffectiveQuery("doge"), "doge transparent png")
+        XCTAssertEqual(SearchFilter.transparent.buildEffectiveQuery("doge png"), "doge png transparent")
     }
 
     func testIsSafeHttpUrlEnforcesHttpsAndRejectsPrivateAndLocalHosts() {
@@ -159,7 +160,8 @@ struct SearchParsersSwiftTests {
         #expect(SearchFilter.all.buildEffectiveQuery("party parrot") == "party parrot")
         #expect(SearchFilter.gif.buildEffectiveQuery("party parrot") == "party parrot gif")
         #expect(SearchFilter.gif.buildEffectiveQuery("party parrot gif") == "party parrot gif")
-        #expect(SearchFilter.transparent.buildEffectiveQuery("doge") == "doge transparent png sticker")
+        #expect(SearchFilter.transparent.buildEffectiveQuery("doge") == "doge transparent png")
+        #expect(SearchFilter.transparent.buildEffectiveQuery("doge png") == "doge png transparent")
     }
 
     @Test func isSafeHttpUrlEnforcesHttpsAndRejectsPrivateAndLocalHosts() {

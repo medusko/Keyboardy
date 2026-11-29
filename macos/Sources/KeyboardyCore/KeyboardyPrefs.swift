@@ -56,6 +56,7 @@ public final class KeyboardyPrefs: ObservableObject {
 
     @Published public var isRecordingCustomShortcut: Bool = false
     @Published public var isShowingAbout: Bool = false
+    @Published public var isShowingApiKeyInfo: Bool = false
 
     @Published public var popupAnchorMode: PopupAnchorMode {
         didSet { defaults.set(popupAnchorMode.rawValue, forKey: Keys.popupAnchorMode) }
@@ -87,6 +88,17 @@ public final class KeyboardyPrefs: ObservableObject {
 
     @Published public var engineMode: SearchEngineMode {
         didSet { defaults.set(engineMode.rawValue, forKey: Keys.engineMode) }
+    }
+
+    @Published public var gridColumns: Int {
+        didSet {
+            let clamped = min(max(gridColumns, 1), 4)
+            if gridColumns != clamped {
+                gridColumns = clamped
+                return
+            }
+            defaults.set(clamped, forKey: Keys.gridColumns)
+        }
     }
 
     @Published public var optionalApiKey: String {
@@ -157,7 +169,7 @@ public final class KeyboardyPrefs: ObservableObject {
         self.insertBehaviorMode = InsertBehaviorMode(rawValue: insertRaw) ?? .autoPasteIntoApp
 
         if defaults.object(forKey: Keys.autoReadSelectedOrChatText) == nil {
-            self.autoReadSelectedOrChatText = true
+            self.autoReadSelectedOrChatText = false
         } else {
             self.autoReadSelectedOrChatText = defaults.bool(forKey: Keys.autoReadSelectedOrChatText)
         }
@@ -176,6 +188,9 @@ public final class KeyboardyPrefs: ObservableObject {
 
         let engineRaw = defaults.string(forKey: Keys.engineMode) ?? SearchEngineMode.hybrid.rawValue
         self.engineMode = SearchEngineMode(rawValue: engineRaw) ?? .hybrid
+
+        let savedCols = defaults.object(forKey: Keys.gridColumns) == nil ? 3 : defaults.integer(forKey: Keys.gridColumns)
+        self.gridColumns = min(max(savedCols, 1), 4)
 
         self.optionalApiKey = (defaults.string(forKey: Keys.optionalApiKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -230,6 +245,30 @@ public final class KeyboardyPrefs: ObservableObject {
         self.customShortcutLabel = displayLabel
         self.hotkeyPreset = .custom
         self.isRecordingCustomShortcut = false
+    }
+
+    @discardableResult
+    public func cycleGridColumns() -> Int {
+        let next: Int
+        switch gridColumns {
+        case 3: next = 4
+        case 4: next = 1
+        case 1: next = 2
+        case 2: next = 3
+        default: next = 3
+        }
+        gridColumns = next
+        return next
+    }
+
+    public func gridTileHeight(for columns: Int? = nil) -> CGFloat {
+        switch columns ?? gridColumns {
+        case 1: return 190
+        case 2: return 150
+        case 3: return 116
+        case 4: return 94
+        default: return 116
+        }
     }
 
     // MARK: - Search History (up to 25 queries)
@@ -343,6 +382,7 @@ public final class KeyboardyPrefs: ObservableObject {
         static let restoreClipboardAfterAutoPaste = "mac_restore_clipboard"
         static let nsfwModeEnabled = "mac_nsfw_mode_enabled"
         static let engineMode = "mac_engine_mode"
+        static let gridColumns = "mac_grid_columns"
         static let optionalApiKey = "mac_optional_api_key"
         static let searchHistory = "mac_search_history"
 

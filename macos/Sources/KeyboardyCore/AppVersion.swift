@@ -15,6 +15,22 @@ public enum KeyboardyVersion {
 
     public static let recentImprovements: [(title: String, detail: String)] = [
         (
+            "📐 Scalable 1x–4x Grid Density",
+            "Break out of the 3-column grid anytime via the live Grid chip or Settings (1x Feed, 2x Large, 3x Grid, or 4x Compact) with dynamic tile heights."
+        ),
+        (
+            "🏁 Transparent Cutouts & Alpha Checkerboard",
+            "Unified 'Transparent' filter prioritizes PNG/WebP cutouts and renders a theme-aware checkerboard backdrop so alpha transparency is immediately visible."
+        ),
+        (
+            "🔒 HTTPS-Only SSRF & Accessibility Privacy Hardening",
+            "Enforced strict HTTPS-only URLs, full IPv4/IPv6/CGNAT SSRF blocking, AXSecureTextField & Secure Input guards, and scoped global key monitoring."
+        ),
+        (
+            "ℹ️ Compact API Key Info Popup & Badge Legend",
+            "Added a right-aligned (i) popup explaining optional Brave/SerpApi CAPTCHA bypass plus an Android-matched Image Source Badge Legend."
+        ),
+        (
             "🛡️ Unfiltered Mode Terminology",
             "Updated SafeSearch toggle to 'Unfiltered Mode' across settings, aligning terminology with platform compliance standards."
         ),

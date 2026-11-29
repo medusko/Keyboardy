@@ -20,11 +20,9 @@ struct KeyboardyPickerView: View {
         )
     }
 
-    private let gridColumns = [
-        GridItem(.flexible(), spacing: 8),
-        GridItem(.flexible(), spacing: 8),
-        GridItem(.flexible(), spacing: 8)
-    ]
+    private var activeGridColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 8), count: min(max(prefs.gridColumns, 1), 4))
+    }
 
     var body: some View {
         ZStack {
@@ -124,11 +122,11 @@ struct KeyboardyPickerView: View {
                 .buttonStyle(.plain)
                 .help("Recent Searches")
 
-                // Theme Toggle Button (☀️ / 🌙)
+                // Theme Toggle Button (🌙 in Dark Mode / ☀️ in Light Mode — matching Android & Lagatron)
                 Button(action: {
                     prefs.isDarkMode.toggle()
                 }) {
-                    Image(systemName: prefs.isDarkMode ? "sun.max.fill" : "moon.fill")
+                    Image(systemName: prefs.isDarkMode ? "moon.fill" : "sun.max.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(palette.accentBlue)
                         .frame(width: 30, height: 30)
@@ -204,6 +202,28 @@ struct KeyboardyPickerView: View {
                     }
                     .buttonStyle(.plain)
                     .help("Click to cycle Hybrid -> Google WebView -> Instant Web")
+
+                    Button(action: {
+                        prefs.cycleGridColumns()
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "square.grid.2x2")
+                                .font(.system(size: 10, weight: .bold))
+                            Text("\(prefs.gridColumns)x Grid")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        .foregroundColor(palette.accentBlue)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(palette.chipInactiveBg)
+                        .cornerRadius(12)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(palette.accentBlue, lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help("Click to cycle thumbnail density (3x -> 4x -> 1x -> 2x)")
                 }
                 .padding(.horizontal, 12)
             }
@@ -365,13 +385,13 @@ struct KeyboardyPickerView: View {
     private var resultsGridView: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVGrid(columns: gridColumns, spacing: 8) {
+                LazyVGrid(columns: activeGridColumns, spacing: 8) {
                     ForEach(Array(viewModel.results.enumerated()), id: \.element.fullImageUrl) { index, item in
                         resultTile(item: item, index: index)
                             .id("\(viewModel.searchGeneration)_\(item.fullImageUrl)")
                     }
                 }
-                .id(viewModel.searchGeneration)
+                .id("\(viewModel.searchGeneration)_\(prefs.gridColumns)")
                 .padding(10)
             }
             .onChange(of: viewModel.selectedIndex) { newIdx in
@@ -388,13 +408,18 @@ struct KeyboardyPickerView: View {
     private func resultTile(item: ImageResult, index: Int) -> some View {
         let isSelected = viewModel.selectedIndex == index
         let isLoading = viewModel.loadingItemId == item.id
+        let tileHeight = prefs.gridTileHeight()
 
         return Button(action: {
             viewModel.selectedIndex = index
             viewModel.selectImageResult(item)
         }) {
             ZStack {
-                palette.surfaceVariant
+                if item.isTransparent {
+                    TransparencyCheckerboardView(isDark: prefs.isDarkMode)
+                } else {
+                    palette.surfaceVariant
+                }
 
                 AnimatedRemoteImageView(
                     item: item,
@@ -403,7 +428,7 @@ struct KeyboardyPickerView: View {
                         viewModel.selectImageResult(item)
                     }
                 )
-                .frame(height: 116)
+                .frame(height: tileHeight)
                 .padding(4)
 
                 VStack {
@@ -451,7 +476,7 @@ struct KeyboardyPickerView: View {
                         .allowsHitTesting(false)
                 }
             }
-            .frame(height: 116)
+            .frame(height: tileHeight)
             .cornerRadius(9)
             .overlay(
                 RoundedRectangle(cornerRadius: 9)
@@ -541,6 +566,39 @@ struct KeyboardyPickerView: View {
                     .padding(.horizontal, 14)
                     .padding(.bottom, 12)
                 }
+            }
+        }
+    }
+}
+
+/// Subtle checkerboard backdrop matching Android's TransparencyCheckerboardDrawable so alpha cutouts are clearly visible.
+private struct TransparencyCheckerboardView: View {
+    let isDark: Bool
+
+    var body: some View {
+        let lightSquare = isDark ? Color(hex: 0x232938) : Color(hex: 0xEFE9DD)
+        let darkSquare = isDark ? Color(hex: 0x1A1F2B) : Color(hex: 0xE1D9C8)
+        let cellSize: CGFloat = 8
+
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(lightSquare))
+            var row = 0
+            var y: CGFloat = 0
+            while y < size.height {
+                let startCol = (row % 2 == 0) ? 1 : 0
+                var x = CGFloat(startCol) * cellSize
+                while x < size.width {
+                    let rect = CGRect(
+                        x: x,
+                        y: y,
+                        width: min(cellSize, size.width - x),
+                        height: min(cellSize, size.height - y)
+                    )
+                    context.fill(Path(rect), with: .color(darkSquare))
+                    x += cellSize * 2
+                }
+                row += 1
+                y += cellSize
             }
         }
     }

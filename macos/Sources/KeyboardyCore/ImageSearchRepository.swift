@@ -227,11 +227,22 @@ public final class ImageSearchRepository {
         let wantAnimated = animatedRequested ?? filter.requiresAnimatedGif(for: effectiveQuery)
 
         if apiKey.count >= 40 && apiKey.allSatisfy({ $0.isLetter || $0.isNumber }) {
-            let tbs = wantAnimated ? "&tbs=itp:animated" : ""
+            let tbs: String
+            if wantAnimated {
+                tbs = "&tbs=itp:animated"
+            } else if filter.transparentOnly {
+                tbs = "&tbs=ic:trans"
+            } else {
+                tbs = ""
+            }
             let safe = nsfwMode ? "off" : "active"
             let serpUrl = "https://serpapi.com/search.json?engine=google_images&q=\(encoded)&safe=\(safe)\(tbs)&api_key=\(apiKey)"
             if let json = await httpGetString(serpUrl) {
-                let parsed = SearchParsers.parseSerpApiImagesJson(json, forceGifHint: wantAnimated)
+                let parsed = SearchParsers.parseSerpApiImagesJson(
+                    json,
+                    forceGifHint: wantAnimated,
+                    forceTransparentHint: filter.transparentOnly
+                )
                 if !parsed.isEmpty { return parsed }
             }
         }
@@ -239,7 +250,11 @@ public final class ImageSearchRepository {
         let braveSafe = nsfwMode ? "off" : "moderate"
         let braveUrl = "https://api.search.brave.com/res/v1/images/search?q=\(encoded)&safesearch=\(braveSafe)&count=30"
         if let json = await httpGetString(braveUrl, extraHeaders: ["X-Subscription-Token": apiKey]) {
-            return SearchParsers.parseBraveImagesJson(json, forceGifHint: wantAnimated)
+            return SearchParsers.parseBraveImagesJson(
+                json,
+                forceGifHint: wantAnimated,
+                forceTransparentHint: filter.transparentOnly
+            )
         }
         return []
     }

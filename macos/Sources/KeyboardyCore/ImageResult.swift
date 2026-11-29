@@ -40,11 +40,11 @@ public enum SearchFilter: String, CaseIterable, Identifiable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .all: return "All"
+        case .all: return "All Images"
         case .gif: return "GIFs"
         case .meme: return "Memes"
         case .reaction: return "Reactions"
-        case .transparent: return "Stickers"
+        case .transparent: return "Transparent"
         }
     }
 
@@ -54,7 +54,7 @@ public enum SearchFilter: String, CaseIterable, Identifiable, Sendable {
         case .gif: return "gif"
         case .meme: return "meme"
         case .reaction: return "reaction gif"
-        case .transparent: return "transparent png sticker"
+        case .transparent: return "transparent png"
         }
     }
 
@@ -83,12 +83,18 @@ public enum SearchFilter: String, CaseIterable, Identifiable, Sendable {
         let base = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         if base.isEmpty { return "" }
         if querySuffix.isEmpty { return base }
-        let lower = base.lowercased()
-        if lower.contains(querySuffix.lowercased()) {
-            return base
-        } else {
-            return "\(base) \(querySuffix)"
-        }
+
+        let existingTokens = Set(
+            base.lowercased()
+                .components(separatedBy: CharacterSet.alphanumerics.inverted)
+                .filter { !$0.isEmpty }
+        )
+        let missingTokens = querySuffix.lowercased()
+            .split(separator: " ")
+            .map(String.init)
+            .filter { !$0.isEmpty && !existingTokens.contains($0) }
+
+        return missingTokens.isEmpty ? base : "\(base) \(missingTokens.joined(separator: " "))"
     }
 }
 

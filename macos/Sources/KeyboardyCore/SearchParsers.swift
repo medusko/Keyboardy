@@ -165,6 +165,27 @@ public enum SearchParsers {
                 return rank(a) < rank(b)
             }
         }
+
+        if forceGifHint {
+            let staticNonGifExts: Set<String> = ["jpg", "jpeg", "jpe", "png", "bmp", "ico"]
+            let genuineGifs = items.filter { item in
+                let ext = extractUrlExtension(item.fullImageUrl)
+                let lower = item.fullImageUrl.lowercased()
+                return ext == "gif" || lower.contains("tenor.com") || (!staticNonGifExts.contains(ext) && item.isAnimatedGif)
+            }
+            let candidates = genuineGifs.isEmpty ? items : genuineGifs
+            return candidates.sorted { a, b in
+                func rank(_ item: ImageResult) -> Int {
+                    let ext = extractUrlExtension(item.fullImageUrl)
+                    let lower = item.fullImageUrl.lowercased()
+                    if lower.contains("tenor.com") { return 0 }
+                    if ext == "gif" || lower.contains(".gif") { return 1 }
+                    if !staticNonGifExts.contains(ext) { return 2 }
+                    return 3
+                }
+                return rank(a) < rank(b)
+            }
+        }
         return items
     }
 
@@ -353,13 +374,18 @@ public enum SearchParsers {
     }
 
     /// Parses optional SerpApi (engine=google_images) JSON response.
-    public static func parseSerpApiImagesJson(_ jsonStr: String, forceGifHint: Bool = false) -> [ImageResult] {
+    public static func parseSerpApiImagesJson(
+        _ jsonStr: String,
+        forceGifHint: Bool = false,
+        forceTransparentHint: Bool = false
+    ) -> [ImageResult] {
         guard let data = jsonStr.data(using: .utf8),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let arr = root["images_results"] as? [[String: Any]] else {
             return []
         }
 
+        let staticNonGifExts: Set<String> = ["jpg", "jpeg", "jpe", "png", "bmp", "ico"]
         var results: [ImageResult] = []
         for (i, obj) in arr.enumerated() {
             let full = (obj["original"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -368,7 +394,8 @@ public enum SearchParsers {
             let title = rawTitle.isEmpty ? "Google Image" : rawTitle
             let primary = full.isEmpty ? thumb : full
             guard isSafeHttpUrl(primary) else { continue }
-            let isGif = forceGifHint || primary.lowercased().contains(".gif")
+            let ext = extractUrlExtension(primary)
+            let isGif = !staticNonGifExts.contains(ext) && (forceGifHint || primary.lowercased().contains(".gif"))
             results.append(
                 ImageResult(
                     id: "serp_\(i)_\(primary.hashValue)",
@@ -376,21 +403,27 @@ public enum SearchParsers {
                     thumbnailUrl: (!thumb.isEmpty && isSafeHttpUrl(thumb)) ? thumb : primary,
                     fullImageUrl: primary,
                     isAnimatedGif: isGif,
-                    sourceLabel: "G"
+                    sourceLabel: "G",
+                    isTransparent: forceTransparentHint
                 )
             )
         }
-        return results
+        return filterAndPrioritizeByType(results, forceGifHint: forceGifHint, forceTransparentHint: forceTransparentHint)
     }
 
     /// Parses optional Brave Search Images API JSON response.
-    public static func parseBraveImagesJson(_ jsonStr: String, forceGifHint: Bool = false) -> [ImageResult] {
+    public static func parseBraveImagesJson(
+        _ jsonStr: String,
+        forceGifHint: Bool = false,
+        forceTransparentHint: Bool = false
+    ) -> [ImageResult] {
         guard let data = jsonStr.data(using: .utf8),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let arr = root["results"] as? [[String: Any]] else {
             return []
         }
 
+        let staticNonGifExts: Set<String> = ["jpg", "jpeg", "jpe", "png", "bmp", "ico"]
         var results: [ImageResult] = []
         for (i, obj) in arr.enumerated() {
             let props = obj["properties"] as? [String: Any]
@@ -401,7 +434,8 @@ public enum SearchParsers {
             let title = rawTitle.isEmpty ? "Brave Image" : rawTitle
             let primary = full.isEmpty ? thumb : full
             guard isSafeHttpUrl(primary) else { continue }
-            let isGif = forceGifHint || primary.lowercased().contains(".gif")
+            let ext = extractUrlExtension(primary)
+            let isGif = !staticNonGifExts.contains(ext) && (forceGifHint || primary.lowercased().contains(".gif"))
             results.append(
                 ImageResult(
                     id: "brave_\(i)_\(primary.hashValue)",
@@ -409,11 +443,12 @@ public enum SearchParsers {
                     thumbnailUrl: (!thumb.isEmpty && isSafeHttpUrl(thumb)) ? thumb : primary,
                     fullImageUrl: primary,
                     isAnimatedGif: isGif,
-                    sourceLabel: "B"
+                    sourceLabel: "B",
+                    isTransparent: forceTransparentHint
                 )
             )
         }
-        return results
+        return filterAndPrioritizeByType(results, forceGifHint: forceGifHint, forceTransparentHint: forceTransparentHint)
     }
 
     /// Validates that a URL uses HTTPS, carries no embedded credentials, and does not target

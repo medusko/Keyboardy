@@ -468,14 +468,15 @@ final class KeyboardyAppDelegate: NSObject, NSApplicationDelegate {
                 return nil
             }
 
-            // Arrow keys navigate the 3-column grid when results are visible
+            // Arrow keys navigate the dynamic-column grid when results are visible
             if !self.viewModel.isShowingSettings && !self.viewModel.isShowingHistory && !self.viewModel.results.isEmpty {
+                let cols = max(1, min(self.prefs.gridColumns, 4))
                 switch event.keyCode {
                 case 125: // Down arrow
-                    self.viewModel.moveSelection(delta: 3)
+                    self.viewModel.moveSelection(delta: cols, columns: cols)
                     return nil
                 case 126: // Up arrow
-                    self.viewModel.moveSelection(delta: -3)
+                    self.viewModel.moveSelection(delta: -cols, columns: cols)
                     return nil
                 default:
                     break
