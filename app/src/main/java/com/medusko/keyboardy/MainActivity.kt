@@ -136,8 +136,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var quotaStatsBox: LinearLayout
     private lateinit var tvQuotaStats: TextView
     private lateinit var tvQuotaTierNote: TextView
-    private lateinit var tvWhyApiTitle: TextView
-    private lateinit var tvApiKeyLabel: TextView
+    private lateinit var tvApiKeySectionTitle: TextView
+    private lateinit var btnApiKeyInfo: ImageButton
     private lateinit var etOptionalApiKey: EditText
     private lateinit var btnSaveSettings: Button
 
@@ -266,8 +266,8 @@ class MainActivity : AppCompatActivity() {
         quotaStatsBox = findViewById(R.id.quota_stats_box)
         tvQuotaStats = findViewById(R.id.tv_quota_stats)
         tvQuotaTierNote = findViewById(R.id.tv_quota_tier_note)
-        tvWhyApiTitle = findViewById(R.id.tv_why_api_title)
-        tvApiKeyLabel = findViewById(R.id.tv_api_key_label)
+        tvApiKeySectionTitle = findViewById(R.id.tv_api_key_section_title)
+        btnApiKeyInfo = findViewById(R.id.btn_api_key_info)
         etOptionalApiKey = findViewById(R.id.et_optional_api_key)
         btnSaveSettings = findViewById(R.id.btn_save_settings)
 
@@ -298,6 +298,11 @@ class MainActivity : AppCompatActivity() {
         // Info IconButton -> Open Lagatron-style "About Keyboardy" Dialog
         btnAboutInfo.setOnClickListener {
             showAboutKeyboardyDialog()
+        }
+
+        // API Key (i) Info IconButton -> Open "Why might someone want to use an API Key?" Popup
+        btnApiKeyInfo.setOnClickListener {
+            showApiKeyInfoDialog()
         }
 
         // Light / Dark Mode IconButton (Light mode displays Sun, Dark mode displays Moon)
@@ -889,6 +894,117 @@ class MainActivity : AppCompatActivity() {
         dialog.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
+    /**
+     * Displays the (i) popup explaining why someone might want to use an optional Brave or SerpApi key.
+     */
+    private fun showApiKeyInfoDialog() {
+        val palette = ThemePalette.forMode(prefs.isDarkMode)
+        val density = resources.displayMetrics.density
+        val strokePx = (1f * density).toInt().coerceAtLeast(1)
+
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(20), dpToPx(18), dpToPx(20), dpToPx(14))
+            background = palette.createRoundedRect(
+                fillColor = palette.surface,
+                cornerRadiusPx = 20f * density,
+                strokeWidthPx = strokePx,
+                strokeColor = palette.border
+            )
+        }
+
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val infoIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_info)
+            setColorFilter(palette.accentBlue)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(20), dpToPx(20)).apply {
+                marginEnd = dpToPx(8)
+            }
+        }
+        val titleText = TextView(this).apply {
+            text = "Why might someone want to use an API Key?"
+            setTextColor(palette.accentBlue)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        }
+        val closeTopBtn = ImageView(this).apply {
+            setImageResource(R.drawable.ic_clear)
+            setColorFilter(palette.textSecondary)
+            val pad = dpToPx(5)
+            setPadding(pad, pad, pad, pad)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(28), dpToPx(28))
+            val outVal = TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outVal, true)
+            setBackgroundResource(outVal.resourceId)
+            contentDescription = "Close API Key Info"
+            setOnClickListener {
+                dialog.dismiss()
+            }
+        }
+        titleRow.addView(infoIcon)
+        titleRow.addView(titleText)
+        titleRow.addView(closeTopBtn)
+        container.addView(titleRow)
+
+        val bodyText = TextView(this).apply {
+            text = "The built-in Hybrid engine is 100% free and unlimited, so most users never need a key. However, if you use a heavy VPN or shared corporate Wi-Fi, Google's public web search can occasionally serve temporary IP CAPTCHAs. Adding a free Brave Search API key (2,000 free searches/month) or SerpApi key (100 free searches/month) bypasses web CAPTCHAs completely and fetches direct JSON in a single call."
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setLineSpacing(dpToPx(3).toFloat(), 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(10)
+            }
+        }
+        container.addView(bodyText)
+
+        val buttonRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(12)
+            }
+        }
+        val closeBtn = TextView(this).apply {
+            text = "Close"
+            setTextColor(palette.accentBlue)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dpToPx(14), dpToPx(8), dpToPx(14), dpToPx(8))
+            setOnClickListener {
+                dialog.dismiss()
+            }
+        }
+        buttonRow.addView(closeBtn)
+        container.addView(buttonRow)
+
+        dialog.setContentView(container)
+        dialog.show()
+        val width = (resources.displayMetrics.widthPixels * 0.88f).toInt()
+        dialog.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+
     private fun applyThemeAndState() {
         val isDark = prefs.isDarkMode
         val palette = ThemePalette.forMode(isDark)
@@ -945,12 +1061,13 @@ class MainActivity : AppCompatActivity() {
             tvSettingsHeader,
             tvBadgesHeader,
             tvQuotaHeader,
-            tvWhyApiTitle
+            tvApiKeySectionTitle
         )
         for (h in headers) {
             h.setTextColor(palette.accentBlue)
         }
-        val descriptions = listOf(tvSetupDesc, tvScaleDesc, tvGridScaleDesc, tvSandboxDesc, tvThemeModeDesc, tvBadgesDesc, tvApiKeyLabel)
+        btnApiKeyInfo.setColorFilter(palette.accentBlue)
+        val descriptions = listOf(tvSetupDesc, tvScaleDesc, tvGridScaleDesc, tvSandboxDesc, tvThemeModeDesc, tvBadgesDesc)
         for (d in descriptions) {
             d.setTextColor(palette.textSecondary)
         }
