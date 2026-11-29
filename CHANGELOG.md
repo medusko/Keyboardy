@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [android-v1.0.1-RC3] - 2026-11-28
+
+### 🌟 Release Candidate 3 Highlights
+- **Keyboardy as Primary Keyboard (Regular Typing Mode)**:
+  - Added a **`Type` ↔ `Images`** mode toggle directly in the keyboard's top bar and a synchronized **"Keyboardy as Primary Keyboard"** setting under **Typing & Search Behavior**.
+  - Collapses the tall image grid to normal keyboard height so you can type text directly into any app without switching keyboards.
+  - Added an optional **"Switch to Regular Typing Mode after inserting image"** setting so Keyboardy smoothly transitions to text typing right after committing an image or GIF.
+  - Includes context-aware `Send` / `Search` / `Go` / `Next` / `Done` / `↵` action keys, sentence auto-capitalization, double-tap Shift for **Caps Lock (`⇪`)**, 1-tap **`Paste`**, surrogate-pair-safe repeating backspace, and **100% offline local word suggestions & contraction fixes** (automatically suppressed on password, PIN, URI, and email fields).
+- **Streamlined Settings & API Key Info Popup**:
+  - Replaced the inline API key explanation block with a clean **`API Key`** header and right-justified **`(i)`** information popup dialog.
+- **Cross-Platform Security & Privacy Parity (macOS)**:
+  - Upgraded macOS URL validation to strictly enforce `https://` and block octal/hex/decimal/shorthand IPv4 literals, CGNAT, IPv4-mapped IPv6, IPv6 ULA, and single-label LAN hostnames.
+  - Hardened macOS Accessibility auto-read to block `AXSecureTextField`, credential-labeled inputs, and `IsSecureEventInputEnabled()` sessions, and scoped the global inline-trigger key monitor strictly to when enabled.
+
+---
+
 ## [android-v1.0.1-RC2] - 2026-11-10
 
 ### 🌟 Release Candidate 2 Highlights

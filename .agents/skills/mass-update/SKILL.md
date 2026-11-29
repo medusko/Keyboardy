@@ -37,24 +37,30 @@ Options:
 If performing individual steps manually or troubleshooting:
 
 ### 1. Version & Changelog Update
-1. Check the current sub-version:
-   - **Android:** `versionName` in `app/build.gradle.kts` (e.g. `1.02`). Increment when changes are introduced.
-   - **macOS:** `macos/VERSION` (e.g. `1.0.1-beta.4`).
+1. Follow strict `MAJOR.MINOR.PATCH` semantic versioning (matching HotBoi):
+   - `#.#.X` (e.g. `1.1.0` -> `1.1.1`): small updates / minor bug fixes
+   - `#.X.0` (e.g. `1.1.x` -> `1.2.0`): bigger bug fixes or new features
+   - `X.0.0` (e.g. `1.x.x` -> `2.0.0`): major updates to the app
+   - Always increment `versionCode` in `app/build.gradle.kts` when building a new Play Store `.aab`.
 2. Add a new release section at the top of `CHANGELOG.md`:
    ```markdown
-   ## [android-v1.02] - YYYY-MM-DD
+   ## [android-v1.1.0] - YYYY-MM-DD
 
    ### Added / Fixed
    - Bullet points describing the update.
    ```
 
 ### 2. Build the Application
-- **Android:**
+- **Android (Signed Release APK + Play Store AAB):**
   ```bash
-  export JAVA_HOME="/opt/homebrew/opt/openjdk@21"
-  ./gradlew assembleDebug testDebugUnitTest
-  cp app/build/outputs/apk/debug/app-debug.apk Keyboardy-Android-v<VERSION>.apk
+  export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  ./gradlew testDebugUnitTest assembleRelease bundleRelease
+  cp app/build/outputs/apk/release/app-release.apk Keyboardy-Android-v<VERSION>.apk
+  cp app/build/outputs/bundle/release/app-release.aab "/Users/lappy/Github/Medusko Assets /Medusko-AAB-Releases/Keyboardy-v<VERSION>-release.aab"
+  rm -f *.aab
   ```
+  > **IMPORTANT:** Always place `.aab` files in `/Users/lappy/Github/Medusko Assets /Medusko-AAB-Releases/Keyboardy-v<VERSION>-release.aab` and NEVER leave `.aab` files inside `/Users/lappy/Github/Medusko/Keyboardy/`. Only upload `.apk` files (never `.aab`) to GitHub Releases.
 - **macOS:**
   ```bash
   ./macos/build_app.sh

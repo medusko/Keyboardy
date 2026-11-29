@@ -29,6 +29,7 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+AAB_RELEASES_DIR="/Users/lappy/Github/Medusko Assets /Medusko-AAB-Releases"
 cd "$ROOT_DIR"
 
 echo "=========================================================="
@@ -37,7 +38,7 @@ echo "=========================================================="
 
 # 1. Detect Versions
 ANDROID_VERSION=$(grep 'versionName =' "$ROOT_DIR/app/build.gradle.kts" | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
-MACOS_VERSION=$(cat "$ROOT_DIR/macos/VERSION" 2>/dev/null || echo "1.0.1-beta.1")
+MACOS_VERSION=$(cat "$ROOT_DIR/macos/VERSION" 2>/dev/null || echo "1.1.0")
 
 echo "ℹ️  Detected Versions:"
 echo "   - Android: v$ANDROID_VERSION"
@@ -46,7 +47,7 @@ echo "   - macOS:   v$MACOS_VERSION"
 # 2. Build Artifacts
 if [[ "$PLATFORM" == "android" || "$PLATFORM" == "all" ]]; then
   echo ""
-  echo "🔨 Building Android APK (v$ANDROID_VERSION)..."
+  echo "🔨 Building Signed Android Release APK & Play Store AAB (v$ANDROID_VERSION)..."
   if [[ -z "${JAVA_HOME:-}" || ! -d "$JAVA_HOME" ]]; then
     if [[ -d "/opt/homebrew/opt/openjdk@21" ]]; then
       export JAVA_HOME="/opt/homebrew/opt/openjdk@21"
@@ -54,15 +55,29 @@ if [[ "$PLATFORM" == "android" || "$PLATFORM" == "all" ]]; then
       export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
     fi
   fi
-  ./gradlew assembleDebug testDebugUnitTest
-  
-  APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+  export PATH="$JAVA_HOME/bin:$PATH"
+
+  ./gradlew testDebugUnitTest assembleRelease bundleRelease
+
+  APK_SRC="app/build/outputs/apk/release/app-release.apk"
   APK_DEST="Keyboardy-Android-v${ANDROID_VERSION}.apk"
   if [[ -f "$APK_SRC" ]]; then
     cp "$APK_SRC" "$APK_DEST"
     echo "✅ Built $APK_DEST ($(du -h "$APK_DEST" | cut -f1))"
   else
     echo "❌ Error: Could not locate $APK_SRC"
+    exit 1
+  fi
+
+  AAB_SRC="app/build/outputs/bundle/release/app-release.aab"
+  mkdir -p "$AAB_RELEASES_DIR"
+  AAB_DEST="$AAB_RELEASES_DIR/Keyboardy-v${ANDROID_VERSION}-release.aab"
+  if [[ -f "$AAB_SRC" ]]; then
+    cp "$AAB_SRC" "$AAB_DEST"
+    rm -f "$ROOT_DIR"/*.aab
+    echo "✅ Saved Play Store AAB to: $AAB_DEST ($(du -h "$AAB_DEST" | cut -f1))"
+  else
+    echo "❌ Error: Could not locate $AAB_SRC"
     exit 1
   fi
 fi
@@ -73,9 +88,10 @@ if [[ "$PLATFORM" == "macos" || "$PLATFORM" == "all" ]]; then
   ./macos/build_app.sh --package
 fi
 
-# 3. Git Commit & Push Main
+# 3. Git Commit & Push Current Branch + Main
 echo ""
 echo "📦 Syncing code to GitHub..."
+rm -f "$ROOT_DIR"/*.aab
 git add .
 if ! git diff --cached --quiet; then
   DEFAULT_MSG="Update Keyboardy build: Android v$ANDROID_VERSION / macOS v$MACOS_VERSION"
@@ -86,10 +102,11 @@ else
   echo "ℹ️  Working tree clean, no new code changes to commit."
 fi
 
-git push origin main
-echo "✅ Pushed main to origin"
+CURRENT_BRANCH=$(git branch --show-current)
+git push origin "$CURRENT_BRANCH"
+echo "✅ Pushed $CURRENT_BRANCH to origin"
 
-# 4. GitHub Release Tag & Artifact Upload
+# 4. GitHub Release Tag & Artifact Upload (APK only, never AAB)
 if [[ "$PLATFORM" == "android" || "$PLATFORM" == "all" ]]; then
   TAG="android-v${ANDROID_VERSION}"
   echo ""
@@ -136,7 +153,7 @@ if [[ "$PLATFORM" == "macos" || "$PLATFORM" == "all" ]]; then
     else
       gh release create "$MACOS_TAG" "$DMG_FILE" "$ZIP_FILE" \
         --title "Keyboardy for macOS v$MACOS_VERSION" \
-        --notes "Release Candidate 1 (v$MACOS_VERSION) - Dedicated About View with Android Parity, integrated What's New changelog & release links, and single-tap keystroke auto-paste. See CHANGELOG.md for details."
+        --notes "Release v$MACOS_VERSION - see CHANGELOG.md for detailed highlights."
     fi
     echo "✅ Published GitHub Release: https://github.com/medusko/Keyboardy/releases/tag/$MACOS_TAG"
   else
@@ -148,19 +165,14 @@ fi
 if [[ "$PLATFORM" == "android" || "$PLATFORM" == "all" ]]; then
   echo ""
   echo "📱 Attempting to push app to test device via ADB..."
-  
-  # Try to connect via Wireless ADB mDNS if device is not currently attached
   if ! adb devices | grep -E '\bdevice\b' >/dev/null 2>&1; then
-    echo "🔍 Looking up Wireless ADB devices via mDNS..."
     WIFI_SERVICE=$(adb mdns services 2>/dev/null | grep '_adb-tls-connect._tcp' | head -n1 || true)
     if [[ -n "$WIFI_SERVICE" ]]; then
       WIFI_HOST_PORT=$(echo "$WIFI_SERVICE" | awk '{print $3}')
-      echo "📡 Found Wireless Debugging service at $WIFI_HOST_PORT, attempting connection..."
       adb connect "$WIFI_HOST_PORT" || true
     fi
   fi
 
-  # Check again if a device is connected (pick first active device target)
   TARGET_DEV=$(adb devices | grep -E '\bdevice\b' | grep -v '_tcp' | head -n1 | awk '{print $1}')
   if [[ -z "$TARGET_DEV" ]]; then
     TARGET_DEV=$(adb devices | grep -E '\bdevice\b' | head -n1 | awk '{print $1}')
@@ -171,9 +183,7 @@ if [[ "$PLATFORM" == "android" || "$PLATFORM" == "all" ]]; then
     adb -s "$TARGET_DEV" install -r "Keyboardy-Android-v${ANDROID_VERSION}.apk"
     echo "✅ Successfully installed on $TARGET_DEV!"
   else
-    echo "⚠️  No ADB device attached. To install wirelessly or via USB:"
-    echo "   1) Plug in USB OR enable Wireless Debugging in Developer Options"
-    echo "   2) Run: adb install -r Keyboardy-Android-v${ANDROID_VERSION}.apk"
+    echo "⚠️  No ADB device attached."
   fi
 fi
 
