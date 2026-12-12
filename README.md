@@ -4,20 +4,14 @@
 
 ---
 
-## 🧪 Google Play Closed Testing (Join the Android Beta)
+## 🚀 Production Release (v1.1.0 Out of Beta)
 
 > [!NOTE]
-> Closed testing will begin **later this week** once Google finishes reviewing the initial track release.
+> **Keyboardy v1.1.0 is now out of closed beta testing** and published as the official Production Release across Android and macOS.
 
-- **Google Group:** https://groups.google.com/g/medusko-app-testers
-- **Web Link (Join test):** https://play.google.com/apps/testing/com.medusko.keyboardy
-- **Android Link (Download):** https://play.google.com/store/apps/details?id=com.medusko.keyboardy
-
-### Instructions:
-1. Join the **Medusko App Testers** Google Group above using your Google account.
-2. Click the Web link to opt-in ("Become a tester").
-3. Download **Keyboardy** from the Android Play Store link.
-4. Keep the app installed for 14 days. Drop a screenshot below and I will test your app in return!
+- **Android ([Google Play](https://play.google.com/store/apps/details?id=com.medusko.keyboardy)):** [Download on Google Play](https://play.google.com/store/apps/details?id=com.medusko.keyboardy)
+- **Android (Signed APK):** [Keyboardy-Android-v1.1.0.apk](https://github.com/medusko/Keyboardy/releases/tag/android-v1.1.0)
+- **macOS (Universal DMG & ZIP):** [Keyboardy-macOS-v1.1.0](https://github.com/medusko/Keyboardy/releases/tag/macos-v1.1.0)
 
 ---
 
@@ -43,8 +37,8 @@ brew install --cask keyboardy
 
 We publish independent per-platform releases so Android and macOS can evolve at their own pace. All minor improvements and updates are tracked in detail in our [**CHANGELOG.md**](CHANGELOG.md):
 
-- 💻 **[Download Keyboardy for macOS (`Keyboardy-macOS-v1.0.1-RC1.1.dmg` / `.zip`)](https://github.com/medusko/Keyboardy/releases/tag/macos-v1.0.1-RC1.1)** *(Latest macOS RC — eliminates duplicate insertion/double-paste, hardware-accurate single HID keystroke dispatch, and interactive test studio)*
-- 📱 **[Download Keyboardy for Android (`Keyboardy-Android-v1.0.1-RC1.1.apk`)](https://github.com/medusko/Keyboardy/releases/tag/android-v1.0.1-RC1.1)** *(Latest Android RC — physical tactile haptic vibration, dynamic 1x/2x/3x/4x grid column scaling, uncropped full aspect-ratio preview loading, real-time spell-check & word suggestions)*
+- 💻 **[Download Keyboardy for macOS (`Keyboardy-macOS-v1.1.0.dmg` / `.zip`)](https://github.com/medusko/Keyboardy/releases/tag/macos-v1.1.0)** *(Production v1.1.0: scalable 1x to 4x grid density, transparent cutout alpha checkerboard, HTTPS/SSRF and Secure Input privacy hardening, and 1-click HID auto-paste)*
+- 📱 **[Download Keyboardy for Android (`Keyboardy-Android-v1.1.0.apk`)](https://github.com/medusko/Keyboardy/releases/tag/android-v1.1.0)** *(Production v1.1.0: Regular Typing Mode with 100% offline word suggestions, `Type` / `Images` toggle, scalable 1x to 4x grid columns, System/Dark/Light themes, and tactile haptics)*
 - 📋 **[View All Releases & Full Changelog](CHANGELOG.md)**
 
 ---
@@ -111,7 +105,7 @@ brew install --cask medusko/tap/keyboardy
 ```
 
 #### Option B: Pre-built DMG / ZIP
-Download `Keyboardy-macOS-v1.0.1-RC1.1.dmg` from [GitHub Releases](https://github.com/medusko/Keyboardy/releases), mount the DMG, and drag `Keyboardy.app` to `/Applications`.
+Download `Keyboardy-macOS-v1.1.0.dmg` from [GitHub Releases](https://github.com/medusko/Keyboardy/releases), mount the DMG, and drag `Keyboardy.app` to `/Applications`.
 
 #### Option C: Build from Source
 ```bash

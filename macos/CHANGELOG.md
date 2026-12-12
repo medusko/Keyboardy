@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [macos-v1.1.0] - 2026-12-11
+
+### 🚀 Production Release Highlights (`versionName = "1.1.0"`, `Build 10`)
+- **Feature & UI Parity with Android `v1.1.0`:** Official macOS Production Release aligned 1-to-1 with Android `v1.1.0`.
+- **Scalable `1x` to `4x` Grid Density:** Switch between `1x Feed`, `2x Large`, `3x Grid`, and `4x Compact` from the live Grid chip or Settings with dynamic tile heights.
+- **Transparent Cutouts & Alpha Checkerboard:** Unified `Transparent` filter prioritizes PNG and WebP cutouts and renders a theme-aware alpha checkerboard backdrop.
+- **HTTPS-Only SSRF & Accessibility Privacy Hardening:** Enforces strict `https://` URLs, blocks octal/hex/decimal/shorthand IPv4 literals, CGNAT, IPv4-mapped IPv6, IPv6 ULA, and single-label LAN hostnames, guards `AXSecureTextField` and `IsSecureEventInputEnabled()` sessions, and scopes the global key monitor strictly to when enabled.
+- **Compact API Key `(i)` Info Popup & Source Badge Legend:** Added an interactive `(i)` popup explaining optional Brave/SerpApi CAPTCHA bypass alongside an Android-matched image source badge legend.
+
+---
+
 ## [macos-v1.0.1-RC1] - 2026-11-04
 
 ### Added & Enhanced

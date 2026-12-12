@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [android-v1.1.0] - 2026-12-11
+
+### 🚀 Production Release Highlights (`versionName = "1.1.0"`, `versionCode = 14`)
+- **Out of Closed Beta Testing:** Official graduation from Google Play Closed Testing (`RC1` through `RC3`) into Production `v1.1.0`.
+- **Primary Keyboard Regular Typing Mode:**
+  - Added a `Type` / `Images` mode toggle in the keyboard top bar, synchronized with **"Keyboardy as Primary Keyboard"** in Settings and an optional **"Switch to Regular Typing Mode after inserting image"** toggle.
+  - Includes context-aware `Send`, `Search`, `Go`, `Next`, `Done`, and `↵` action keys, sentence auto-capitalization, double-tap Shift for Caps Lock (`⇪`), 1-tap `Paste`, repeating backspace, and **100% offline local word suggestions and contraction fixes** (automatically suppressed on password, PIN, URI, and email fields).
+- **Zero-API-Key Hybrid Search & Scalable Grid:**
+  - Combines Headless Google Images WebView (`G`) and Instant Web (`⚡`) search for images, memes, stickers, and animated GIFs, with scalable `1x` to `4x` grid column density and full aspect-ratio previews.
+- **Themes, Layout & Privacy:**
+  - Includes System Default, Dark Mode, and Light Mode themes, clean bottom navigation bar clearance, SafeSearch defaults with compile-time distribution flags, strict HTTPS-only networking, streamlined API Key `(i)` info popup, and `What's New in v1.1.0` in the About dialog.
+
+---
+
+## [macos-v1.1.0] - 2026-12-11
+
+### 🚀 Production Release Highlights (`versionName = "1.1.0"`, `Build 10`)
+- **Feature & UI Parity with Android `v1.1.0`:** Official macOS Production Release aligned 1-to-1 with Android `v1.1.0`.
+- **Scalable `1x` to `4x` Grid Density:** Switch between `1x Feed`, `2x Large`, `3x Grid`, and `4x Compact` from the live Grid chip or Settings with dynamic tile heights.
+- **Transparent Cutouts & Alpha Checkerboard:** Unified `Transparent` filter prioritizes PNG and WebP cutouts and renders a theme-aware alpha checkerboard backdrop.
+- **HTTPS-Only SSRF & Accessibility Privacy Hardening:** Enforces strict `https://` URLs, blocks octal/hex/decimal/shorthand IPv4 literals, CGNAT, IPv4-mapped IPv6, IPv6 ULA, and single-label LAN hostnames, guards `AXSecureTextField` and `IsSecureEventInputEnabled()` sessions, and scopes the global key monitor strictly to when enabled.
+- **Compact API Key `(i)` Info Popup & Source Badge Legend:** Added an interactive `(i)` popup explaining optional Brave/SerpApi CAPTCHA bypass alongside an Android-matched image source badge legend.
+
+---
+
 ## [android-v1.0.1-RC3] - 2026-11-28
 
 ### 🌟 Release Candidate 3 Highlights
