@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [android-v1.1.0] - 2026-12-11
 
-### 🚀 Production Release Highlights (`versionName = "1.1.0"`, `versionCode = 14`)
-- **Out of Closed Beta Testing:** Official graduation from Google Play Closed Testing (`RC1` through `RC3`) into Production `v1.1.0`.
+### 🚀 v1.1.0 Release Highlights (`versionName = "1.1.0"`, `versionCode = 14`)
+- **v1.1.0 Closed Testing & Release Milestone:** Consolidated all `RC1` through `RC3` improvements into `v1.1.0` (`Build 14`) for Google Play Closed Testing and direct signed APK distribution.
 - **Primary Keyboard Regular Typing Mode:**
   - Added a `Type` / `Images` mode toggle in the keyboard top bar, synchronized with **"Keyboardy as Primary Keyboard"** in Settings and an optional **"Switch to Regular Typing Mode after inserting image"** toggle.
   - Includes context-aware `Send`, `Search`, `Go`, `Next`, `Done`, and `↵` action keys, sentence auto-capitalization, double-tap Shift for Caps Lock (`⇪`), 1-tap `Paste`, repeating backspace, and **100% offline local word suggestions and contraction fixes** (automatically suppressed on password, PIN, URI, and email fields).
