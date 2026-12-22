@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Crescent Moon + Stars for Dark OLED Mode -->
+    <path
+        android:fillColor="#2E6BD9"
+        android:pathData="M10.5,4c-4.42,0 -8,3.58 -8,8s3.58,8 8,8c3.79,0 6.97,-2.64 7.79,-6.18 -0.82,0.5 -1.78,0.78 -2.79,0.78 -2.98,0 -5.4,-2.42 -5.4,-5.4 0,-1.81 0.89,-3.42 2.26,-4.4C11.76,4.28 11.14,4 10.5,4z" />
+    <path
+        android:fillColor="#2E6BD9"
+        android:pathData="M19,3l0.68,1.82L21.5,5.5l-1.82,0.68L19,8l-0.68,-1.82L16.5,5.5l1.82,-0.68zM15.5,8l0.42,1.08L17,9.5l-1.08,0.42L15.5,11l-0.42,-1.08L14,9.5l1.08,-0.42z" />
+</vector>

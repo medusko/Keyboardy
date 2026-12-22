@@ -38,7 +38,7 @@ echo "=========================================================="
 
 # 1. Detect Versions
 ANDROID_VERSION=$(grep 'versionName =' "$ROOT_DIR/app/build.gradle.kts" | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
-MACOS_VERSION=$(cat "$ROOT_DIR/macos/VERSION" 2>/dev/null || echo "1.1.0")
+MACOS_VERSION=$(cat "$ROOT_DIR/macos/VERSION" | tr -d '[:space:]' 2>/dev/null || echo "1.2.0")
 
 echo "ℹ️  Detected Versions:"
 echo "   - Android: v$ANDROID_VERSION"
@@ -105,6 +105,16 @@ fi
 CURRENT_BRANCH=$(git branch --show-current)
 git push origin "$CURRENT_BRANCH"
 echo "✅ Pushed $CURRENT_BRANCH to origin"
+
+if [[ "$CURRENT_BRANCH" == "production" ]] && git show-ref --verify --quiet refs/heads/main; then
+  git branch -f main production
+  git push origin main
+  echo "✅ Fast-forwarded main to production and pushed to origin"
+elif [[ "$CURRENT_BRANCH" == "main" ]] && git show-ref --verify --quiet refs/heads/production; then
+  git branch -f production main
+  git push origin production
+  echo "✅ Fast-forwarded production to main and pushed to origin"
+fi
 
 # 4. GitHub Release Tag & Artifact Upload (APK only, never AAB)
 if [[ "$PLATFORM" == "android" || "$PLATFORM" == "all" ]]; then

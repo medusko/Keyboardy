@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-public struct ThemePalette {
+public struct ThemePalette: Equatable {
     public let isDark: Bool
+    public let isOled: Bool
     public let background: Color
     public let surface: Color
     public let surfaceVariant: Color
@@ -19,6 +20,7 @@ public struct ThemePalette {
 
     public static let dark = ThemePalette(
         isDark: true,
+        isOled: false,
         background: Color(hex: 0x101216),
         surface: Color(hex: 0x191C23),
         surfaceVariant: Color(hex: 0x222631),
@@ -34,8 +36,27 @@ public struct ThemePalette {
         successGreen: Color(hex: 0x00C853)
     )
 
+    public static let oled = ThemePalette(
+        isDark: true,
+        isOled: true,
+        background: Color(hex: 0x000000),
+        surface: Color(hex: 0x000000),
+        surfaceVariant: Color(hex: 0x0D1016),
+        border: Color(hex: 0x384152),
+        accentBlue: Color(hex: 0x2E6BD9),
+        accentBluePressed: Color(hex: 0x4782EE),
+        textPrimary: Color(hex: 0xFFFFFF),
+        textSecondary: Color(hex: 0xB8C2D4),
+        chipActiveBg: Color(hex: 0x2E6BD9),
+        chipActiveText: Color(hex: 0xFFFFFF),
+        chipInactiveBg: Color(hex: 0x000000),
+        chipInactiveText: Color(hex: 0xD8E0EE),
+        successGreen: Color(hex: 0x00C853)
+    )
+
     public static let light = ThemePalette(
         isDark: false,
+        isOled: false,
         background: Color(hex: 0xF6F1E8),
         surface: Color(hex: 0xFFFDF9),
         surfaceVariant: Color(hex: 0xECE5D9),
@@ -51,8 +72,9 @@ public struct ThemePalette {
         successGreen: Color(hex: 0x00A844)
     )
 
-    public static func forMode(isDark: Bool) -> ThemePalette {
-        isDark ? .dark : .light
+    public static func forMode(isDark: Bool, isOled: Bool = false) -> ThemePalette {
+        if isOled { return .oled }
+        return isDark ? .dark : .light
     }
 }
 

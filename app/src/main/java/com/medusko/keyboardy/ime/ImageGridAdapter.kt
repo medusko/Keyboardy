@@ -36,7 +36,7 @@ class ImageGridAdapter(
     private val imageLoader = context.applicationContext.imageLoader
 
     fun updateStyle(newHeightPx: Int, newPalette: ThemePalette) {
-        val changed = itemHeightPx != newHeightPx || palette.isDark != newPalette.isDark
+        val changed = itemHeightPx != newHeightPx || palette != newPalette
         itemHeightPx = newHeightPx
         palette = newPalette
         if (changed && items.isNotEmpty()) {
@@ -110,6 +110,7 @@ class ImageGridAdapter(
             itemView.background = if (item.isTransparent) {
                 TransparencyCheckerboardDrawable(
                     isDark = palette.isDark,
+                    isOled = palette.isOled,
                     cornerRadiusPx = 8f * density,
                     strokeWidthPx = (1f * density),
                     strokeColor = palette.border,
@@ -185,16 +186,25 @@ class ImageGridAdapter(
      */
     private class TransparencyCheckerboardDrawable(
         isDark: Boolean,
+        isOled: Boolean,
         private val cornerRadiusPx: Float,
         private val strokeWidthPx: Float,
         strokeColor: Int,
         private val cellSizePx: Int
     ) : Drawable() {
         private val lightSquarePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (isDark) Color.parseColor("#232938") else Color.parseColor("#EFE9DD")
+            color = when {
+                isOled -> Color.parseColor("#161A22")
+                isDark -> Color.parseColor("#232938")
+                else -> Color.parseColor("#EFE9DD")
+            }
         }
         private val darkSquarePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (isDark) Color.parseColor("#1A1F2B") else Color.parseColor("#E1D9C8")
+            color = when {
+                isOled -> Color.parseColor("#090B0F")
+                isDark -> Color.parseColor("#1A1F2B")
+                else -> Color.parseColor("#E1D9C8")
+            }
         }
         private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE

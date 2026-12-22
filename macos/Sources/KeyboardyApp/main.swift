@@ -50,9 +50,11 @@ if CommandLine.arguments.contains("--verify") {
         let suite = UserDefaults(suiteName: "com.medusko.keyboardy.verify.\(UUID().uuidString)")!
         let testPrefs = KeyboardyPrefs(defaults: suite)
         testPrefs.applyThemeMode(.dark, syncIcon: true)
-        precondition(testPrefs.isDarkMode == true && testPrefs.statusBarBadgeStyle == .keyboardyWhiteIcon, "Night mode must select White Icon")
+        precondition(testPrefs.isDarkMode == true && testPrefs.isOledMode == false && testPrefs.statusBarBadgeStyle == .keyboardyWhiteIcon, "Night mode must select White Icon")
+        testPrefs.themeMode = .oled
+        precondition(testPrefs.isDarkMode == true && testPrefs.isOledMode == true && testPrefs.statusBarBadgeStyle == .keyboardyWhiteIcon, "Dark OLED mode must enable isOledMode and White Icon")
         testPrefs.applyThemeMode(.light, syncIcon: true)
-        precondition(testPrefs.isDarkMode == false && testPrefs.statusBarBadgeStyle == .keyboardyBlackIcon, "Light mode must select Black Icon")
+        precondition(testPrefs.isDarkMode == false && testPrefs.isOledMode == false && testPrefs.statusBarBadgeStyle == .keyboardyBlackIcon, "Light mode must select Black Icon")
         precondition(testPrefs.autoReadSelectedOrChatText == false, "Auto-read must default to false (opt-in privacy parity)")
         precondition(testPrefs.gridColumns == 3, "Default gridColumns must be 3")
         precondition(testPrefs.cycleGridColumns() == 4, "3x must cycle to 4x")

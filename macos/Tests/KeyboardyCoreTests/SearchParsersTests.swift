@@ -105,6 +105,15 @@ final class SearchParsersTests: XCTestCase {
         XCTAssertFalse(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Message #general"))
         XCTAssertFalse(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Opinion or comment"))
     }
+
+    func testAppThemeModeOledAndCycle() {
+        XCTAssertEqual(AppThemeMode.oled.displayName, "Dark OLED")
+        XCTAssertEqual(AppThemeMode.dark.nextCycle(isSystemCurrentlyDark: true), .oled)
+        XCTAssertEqual(AppThemeMode.oled.nextCycle(isSystemCurrentlyDark: true), .light)
+        XCTAssertEqual(AppThemeMode.light.nextCycle(isSystemCurrentlyDark: false), .dark)
+        XCTAssertEqual(AppThemeMode.system.nextCycle(isSystemCurrentlyDark: true), .oled)
+        XCTAssertEqual(AppThemeMode.system.nextCycle(isSystemCurrentlyDark: false), .dark)
+    }
 }
 #elseif canImport(Testing)
 import Testing
@@ -201,6 +210,15 @@ struct SearchParsersSwiftTests {
         #expect(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Enter password"))
         #expect(ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, title: "6-digit OTP"))
         #expect(!ImageCommitService.isSensitiveAccessibilityField(role: "AXTextField", subrole: nil, placeholder: "Message #general"))
+    }
+
+    @Test func appThemeModeOledAndCycle() {
+        #expect(AppThemeMode.oled.displayName == "Dark OLED")
+        #expect(AppThemeMode.dark.nextCycle(isSystemCurrentlyDark: true) == .oled)
+        #expect(AppThemeMode.oled.nextCycle(isSystemCurrentlyDark: true) == .light)
+        #expect(AppThemeMode.light.nextCycle(isSystemCurrentlyDark: false) == .dark)
+        #expect(AppThemeMode.system.nextCycle(isSystemCurrentlyDark: true) == .oled)
+        #expect(AppThemeMode.system.nextCycle(isSystemCurrentlyDark: false) == .dark)
     }
 }
 #endif

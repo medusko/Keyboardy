@@ -8,7 +8,7 @@ struct KeyboardyPickerView: View {
     @FocusState private var isSearchFieldFocused: Bool
 
     private var palette: ThemePalette {
-        ThemePalette.forMode(isDark: prefs.isDarkMode)
+        ThemePalette.forMode(isDark: prefs.isDarkMode, isOled: prefs.isOledMode)
     }
 
     private var searchQueryBinding: Binding<String> {
@@ -122,11 +122,11 @@ struct KeyboardyPickerView: View {
                 .buttonStyle(.plain)
                 .help("Recent Searches")
 
-                // Theme Toggle Button (🌙 in Dark Mode / ☀️ in Light Mode — matching Android & Lagatron)
+                // Theme Toggle Button (cycles Dark -> Dark OLED -> Light)
                 Button(action: {
-                    prefs.isDarkMode.toggle()
+                    prefs.cycleThemeMode()
                 }) {
-                    Image(systemName: prefs.isDarkMode ? "moon.fill" : "sun.max.fill")
+                    Image(systemName: prefs.isOledMode ? "moon.stars.fill" : (prefs.isDarkMode ? "moon.fill" : "sun.max.fill"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(palette.accentBlue)
                         .frame(width: 30, height: 30)
@@ -138,7 +138,7 @@ struct KeyboardyPickerView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help("Toggle Dark / Light Mode")
+                .help("Cycle Theme: Dark / Dark OLED / Light")
 
                 // Settings Button (⚙️)
                 Button(action: {
@@ -311,8 +311,12 @@ struct KeyboardyPickerView: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(palette.surface)
+                .background(palette.surfaceVariant)
                 .cornerRadius(6)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(palette.border, lineWidth: 1)
+                )
 
                 Spacer()
 
@@ -416,7 +420,7 @@ struct KeyboardyPickerView: View {
         }) {
             ZStack {
                 if item.isTransparent {
-                    TransparencyCheckerboardView(isDark: prefs.isDarkMode)
+                    TransparencyCheckerboardView(isDark: prefs.isDarkMode, isOled: prefs.isOledMode)
                 } else {
                     palette.surfaceVariant
                 }
@@ -574,10 +578,11 @@ struct KeyboardyPickerView: View {
 /// Subtle checkerboard backdrop matching Android's TransparencyCheckerboardDrawable so alpha cutouts are clearly visible.
 private struct TransparencyCheckerboardView: View {
     let isDark: Bool
+    var isOled: Bool = false
 
     var body: some View {
-        let lightSquare = isDark ? Color(hex: 0x232938) : Color(hex: 0xEFE9DD)
-        let darkSquare = isDark ? Color(hex: 0x1A1F2B) : Color(hex: 0xE1D9C8)
+        let lightSquare = isOled ? Color(hex: 0x161A22) : (isDark ? Color(hex: 0x232938) : Color(hex: 0xEFE9DD))
+        let darkSquare = isOled ? Color(hex: 0x090B0F) : (isDark ? Color(hex: 0x1A1F2B) : Color(hex: 0xE1D9C8))
         let cellSize: CGFloat = 8
 
         Canvas { context, size in

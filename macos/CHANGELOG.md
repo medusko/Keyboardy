@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [macos-v1.2.0] - 2026-12-21
+
+### v1.2.0 Release Highlights (`versionName = "1.2.0"`, `Build 11`)
+- **Pure Black Dark OLED Mode (1-to-1 Android Parity):**
+  - Added **Dark OLED** (`#000000` surfaces with `#384152` crisp outlines and `#0D1016` controls) alongside System (Auto), Dark, and Light modes in Settings and the top-bar quick theme switcher.
+  - Tuned transparent PNG/WebP alpha checkerboards for Dark OLED contrast and synchronized automatic white menu bar icon selection.
+
+---
+
 ## [macos-v1.1.0] - 2026-12-11
 
 ### 🚀 Production Release Highlights (`versionName = "1.1.0"`, `Build 10`)

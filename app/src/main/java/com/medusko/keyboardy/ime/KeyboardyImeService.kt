@@ -132,6 +132,7 @@ class KeyboardyImeService : InputMethodService() {
 
     private data class AppliedImeStyle(
         val isDark: Boolean,
+        val isOled: Boolean,
         val scale: KeyboardScale,
         val gridColumns: Int,
         val isFullScreen: Boolean,
@@ -374,7 +375,7 @@ class KeyboardyImeService : InputMethodService() {
         btnClearHistory?.setOnClickListener { view ->
             performTapHaptic(view)
             prefs.clearSearchHistory()
-            populateHistoryPanel(ThemePalette.forMode(prefs.isDarkMode))
+            populateHistoryPanel(prefs.activePalette)
         }
 
         // Copy / Cut / Paste / Select All Context Action Bar Buttons
@@ -540,7 +541,7 @@ class KeyboardyImeService : InputMethodService() {
             syncAutoShiftFromHost()
             updateRegularTypingSuggestions()
         } else {
-            updateShiftState(ThemePalette.forMode(prefs.isDarkMode))
+            updateShiftState(prefs.activePalette)
             updateWordSuggestions(getCurrentQuery())
         }
         applyStyleIfChanged()
@@ -563,13 +564,13 @@ class KeyboardyImeService : InputMethodService() {
         }
         if (isShiftActive != shouldCap) {
             isShiftActive = shouldCap
-            updateShiftState(ThemePalette.forMode(prefs.isDarkMode))
+            updateShiftState(prefs.activePalette)
         }
     }
 
     private fun updateRegularTypingSuggestions() {
         val info = currentInputEditorInfo
-        val palette = ThemePalette.forMode(prefs.isDarkMode)
+        val palette = prefs.activePalette
         if (!ImePrivacyPolicy.shouldShowTypingSuggestions(info)) {
             suggestionBarScroll?.visibility = View.GONE
             renderSuggestions(emptyList(), palette)
@@ -711,7 +712,7 @@ class KeyboardyImeService : InputMethodService() {
         isHistoryVisible = visible
         historyPanelContainer?.visibility = if (visible) View.VISIBLE else View.GONE
         if (visible) {
-            populateHistoryPanel(ThemePalette.forMode(prefs.isDarkMode))
+            populateHistoryPanel(prefs.activePalette)
         }
         applyStyleIfChanged()
     }
@@ -803,7 +804,9 @@ class KeyboardyImeService : InputMethodService() {
      * and bottom clearance only for the properties that actually changed since the last pass.
      */
     private fun applyStyleIfChanged() {
-        val isDark = prefs.isDarkMode
+        val palette = prefs.activePalette
+        val isDark = palette.isDark
+        val isOled = palette.isOled
         val scale = prefs.keyboardScale
         val gridCols = prefs.gridColumns
         val isFull = prefs.isFullScreenMode
@@ -820,6 +823,7 @@ class KeyboardyImeService : InputMethodService() {
 
         val next = AppliedImeStyle(
             isDark = isDark,
+            isOled = isOled,
             scale = scale,
             gridColumns = gridCols,
             isFullScreen = isFull,
@@ -837,7 +841,7 @@ class KeyboardyImeService : InputMethodService() {
         if (prev == next) return
         lastAppliedStyle = next
 
-        val themeChanged = prev == null || prev.isDark != next.isDark
+        val themeChanged = prev == null || prev.isDark != next.isDark || prev.isOled != next.isOled
         val scaleChanged = prev == null || prev.scale != next.scale
         val modeChanged = prev == null || prev.isRegularTypingMode != next.isRegularTypingMode
         val heightOrSpacerChanged = themeChanged ||
@@ -858,7 +862,6 @@ class KeyboardyImeService : InputMethodService() {
             prev.currentLayer != next.currentLayer ||
             containerMiniQwerty?.childCount == 0
 
-        val palette = ThemePalette.forMode(isDark)
         val density = resources.displayMetrics.density
         val strokePx = (1f * density).toInt().coerceAtLeast(1)
 
@@ -1222,7 +1225,7 @@ class KeyboardyImeService : InputMethodService() {
     }
 
     private fun updateWordSuggestions(query: String) {
-        val palette = ThemePalette.forMode(prefs.isDarkMode)
+        val palette = prefs.activePalette
         // 1. Instant local suggestions & spell check (0ms latency on Main thread)
         val instantList = SpellAndSuggestionEngine.getInstantSuggestions(query)
         renderSuggestions(instantList, palette)

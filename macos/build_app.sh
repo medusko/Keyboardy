@@ -9,8 +9,8 @@ VERSION_FILE="$SCRIPT_DIR/VERSION"
 if [[ -z "${VERSION:-}" ]] && [[ -f "$VERSION_FILE" ]]; then
     VERSION="$(cat "$VERSION_FILE" | tr -d '[:space:]')"
 fi
-VERSION="${VERSION:-1.1.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-10}"
+VERSION="${VERSION:-1.2.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-11}"
 
 echo "==> Building Keyboardy for macOS v${VERSION} (Build ${BUILD_NUMBER}) [Release]..."
 swift build -c release

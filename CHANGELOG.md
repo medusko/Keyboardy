@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [android-v1.2.0] - 2026-12-21
+
+### v1.2.0 Release Highlights (`versionName = "1.2.0"`, `versionCode = 15`)
+- **Pure Black Dark OLED Mode:**
+  - Added a dedicated **Dark OLED** theme option (`#000000` background, cards, suggestion strip, bottom clearance bar, and pixel-off keyboard tray) paired with `#0D1016` elevated keycaps and crisp `#384152` slate outlines for OLED displays.
+  - Added a custom crescent-and-stars vector icon (`ic_oled_mode`) and updated the top app bar theme button to cycle cleanly across Dark Mode, Dark OLED, and Light Mode.
+  - Updated live IME style diffing and transparent cutout alpha checkerboards (`#161A22` / `#090B0F`) so switching between Dark Mode and Dark OLED updates all keyboard surfaces immediately.
+- **Repository & Release Pipeline Cleanup:**
+  - Removed merged pre-release branches and synchronized `production` and `main` release branch automation.
+
+---
+
+## [macos-v1.2.0] - 2026-12-21
+
+### v1.2.0 Release Highlights (`versionName = "1.2.0"`, `Build 11`)
+- **Pure Black Dark OLED Mode (1-to-1 Android Parity):**
+  - Added **Dark OLED** (`#000000` surfaces with `#384152` crisp outlines and `#0D1016` controls) alongside System (Auto), Dark, and Light modes in Settings and the top-bar quick theme switcher.
+  - Tuned transparent PNG/WebP alpha checkerboards for Dark OLED contrast and synchronized automatic white menu bar icon selection.
+
+---
+
 ## [android-v1.1.0] - 2026-12-11
 
 ### 🚀 v1.1.0 Release Highlights (`versionName = "1.1.0"`, `versionCode = 14`)

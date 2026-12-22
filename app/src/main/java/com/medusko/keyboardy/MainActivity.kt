@@ -119,6 +119,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ivThemeDark: ImageView
     private lateinit var tvThemeDarkTitle: TextView
     private lateinit var tvThemeDarkDesc: TextView
+    private lateinit var btnThemeOled: LinearLayout
+    private lateinit var rbThemeOled: RadioButton
+    private lateinit var ivThemeOled: ImageView
+    private lateinit var tvThemeOledTitle: TextView
+    private lateinit var tvThemeOledDesc: TextView
     private lateinit var btnThemeLight: LinearLayout
     private lateinit var rbThemeLight: RadioButton
     private lateinit var ivThemeLight: ImageView
@@ -227,6 +232,11 @@ class MainActivity : AppCompatActivity() {
         ivThemeDark = findViewById(R.id.iv_theme_dark)
         tvThemeDarkTitle = findViewById(R.id.tv_theme_dark_title)
         tvThemeDarkDesc = findViewById(R.id.tv_theme_dark_desc)
+        btnThemeOled = findViewById(R.id.btn_theme_oled)
+        rbThemeOled = findViewById(R.id.rb_theme_oled)
+        ivThemeOled = findViewById(R.id.iv_theme_oled)
+        tvThemeOledTitle = findViewById(R.id.tv_theme_oled_title)
+        tvThemeOledDesc = findViewById(R.id.tv_theme_oled_desc)
         btnThemeLight = findViewById(R.id.btn_theme_light)
         rbThemeLight = findViewById(R.id.rb_theme_light)
         ivThemeLight = findViewById(R.id.iv_theme_light)
@@ -239,6 +249,10 @@ class MainActivity : AppCompatActivity() {
         }
         btnThemeDark.setOnClickListener {
             prefs.themeMode = ThemeMode.DARK
+            applyThemeAndState()
+        }
+        btnThemeOled.setOnClickListener {
+            prefs.themeMode = ThemeMode.OLED
             applyThemeAndState()
         }
         btnThemeLight.setOnClickListener {
@@ -305,9 +319,9 @@ class MainActivity : AppCompatActivity() {
             showApiKeyInfoDialog()
         }
 
-        // Light / Dark Mode IconButton (Light mode displays Sun, Dark mode displays Moon)
+        // Theme Cycle IconButton (cycles Dark -> Dark OLED -> Light)
         btnToggleTheme.setOnClickListener {
-            prefs.themeMode = if (prefs.isDarkMode) ThemeMode.LIGHT else ThemeMode.DARK
+            prefs.themeMode = prefs.themeMode.nextCycle(prefs.isSystemDarkMode)
             applyThemeAndState()
         }
 
@@ -553,7 +567,7 @@ class MainActivity : AppCompatActivity() {
      * Displays the "About Keyboardy" dialog matching Lagatron's exact AlertDialog layout & typography.
      */
     private fun showAboutKeyboardyDialog() {
-        val palette = ThemePalette.forMode(prefs.isDarkMode)
+        val palette = prefs.activePalette
         val density = resources.displayMetrics.density
         val strokePx = (1f * density).toInt().coerceAtLeast(1)
 
@@ -669,9 +683,9 @@ class MainActivity : AppCompatActivity() {
         }
         scrollContent.addView(bodyText)
 
-        // Section Label: "What's New in v1.1.0"
+        // Section Label: "What's New in v1.2.0"
         val sectionRcLabel = TextView(this).apply {
-            text = "What's New in v1.1.0"
+            text = "What's New in v1.2.0"
             setTextColor(palette.accentBlue)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             typeface = Typeface.DEFAULT_BOLD
@@ -702,11 +716,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         val whatsNewText = TextView(this).apply {
-            text = "• Regular Typing Mode toggle in keyboard top bar & Settings — type directly into any app without switching keyboards\n" +
-                   "• Smart Enter/Send/Search/Go action key, Caps Lock, 1-tap Paste & offline local word suggestions in Regular Typing Mode\n" +
-                   "• Compile-time Unfiltered Mode & Ad flags for Google Play compliance\n" +
-                   "• Instant Settings button & solid boundary bar on top of the keyboard\n" +
-                   "• Hybrid Google WebView + Instant Web engine with Tenor GIFs"
+            text = "• Dark OLED Mode with true pitch-black (#000000) surfaces, pixel-off keyboard tray, and crisp slate key outlines\n" +
+                   "• Quick theme cycle in the top app bar across Dark Mode, Dark OLED, and Light Mode\n" +
+                   "• Regular Typing Mode toggle in keyboard top bar and Settings to type directly into any app\n" +
+                   "• Smart Enter/Send/Search/Go action key, Caps Lock, 1-tap Paste & offline local word suggestions\n" +
+                   "• Hybrid Google WebView + Instant Web engine with scalable 1x to 4x grid columns"
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             setLineSpacing(dpToPx(3).toFloat(), 1f)
@@ -898,7 +912,7 @@ class MainActivity : AppCompatActivity() {
      * Displays the (i) popup explaining why someone might want to use an optional Brave or SerpApi key.
      */
     private fun showApiKeyInfoDialog() {
-        val palette = ThemePalette.forMode(prefs.isDarkMode)
+        val palette = prefs.activePalette
         val density = resources.displayMetrics.density
         val strokePx = (1f * density).toInt().coerceAtLeast(1)
 
@@ -1006,8 +1020,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyThemeAndState() {
-        val isDark = prefs.isDarkMode
-        val palette = ThemePalette.forMode(isDark)
+        val palette = prefs.activePalette
+        val isDark = palette.isDark
         val density = resources.displayMetrics.density
         val strokePx = (1f * density).toInt().coerceAtLeast(1)
 
@@ -1028,10 +1042,14 @@ class MainActivity : AppCompatActivity() {
 
         tvAppTitle.setTextColor(palette.textPrimary)
 
-        // Info Icon & Light/Dark Theme Icon (Light mode shows Sun, Dark mode shows Moon)
+        // Info Icon & Light/Dark/OLED Theme Icon
         btnAboutInfo.setColorFilter(palette.accentBlue)
         btnToggleTheme.setImageResource(
-            if (isDark) R.drawable.ic_dark_mode else R.drawable.ic_light_mode
+            when {
+                palette.isOled -> R.drawable.ic_oled_mode
+                isDark -> R.drawable.ic_dark_mode
+                else -> R.drawable.ic_light_mode
+            }
         )
         btnToggleTheme.setColorFilter(palette.accentBlue)
 
@@ -1180,6 +1198,7 @@ class MainActivity : AppCompatActivity() {
         val options = listOf(
             Triple(btnThemeSystem, rbThemeSystem, ThemeMode.SYSTEM),
             Triple(btnThemeDark, rbThemeDark, ThemeMode.DARK),
+            Triple(btnThemeOled, rbThemeOled, ThemeMode.OLED),
             Triple(btnThemeLight, rbThemeLight, ThemeMode.LIGHT)
         )
 
@@ -1198,14 +1217,17 @@ class MainActivity : AppCompatActivity() {
 
         ivThemeSystem.setColorFilter(if (currentMode == ThemeMode.SYSTEM) palette.accentBlue else palette.textSecondary)
         ivThemeDark.setColorFilter(if (currentMode == ThemeMode.DARK) palette.accentBlue else palette.textSecondary)
+        ivThemeOled.setColorFilter(if (currentMode == ThemeMode.OLED) palette.accentBlue else palette.textSecondary)
         ivThemeLight.setColorFilter(if (currentMode == ThemeMode.LIGHT) palette.accentBlue else palette.textSecondary)
 
         tvThemeSystemTitle.setTextColor(palette.textPrimary)
         tvThemeDarkTitle.setTextColor(palette.textPrimary)
+        tvThemeOledTitle.setTextColor(palette.textPrimary)
         tvThemeLightTitle.setTextColor(palette.textPrimary)
 
         tvThemeSystemDesc.setTextColor(palette.textSecondary)
         tvThemeDarkDesc.setTextColor(palette.textSecondary)
+        tvThemeOledDesc.setTextColor(palette.textSecondary)
         tvThemeLightDesc.setTextColor(palette.textSecondary)
     }
 
@@ -1215,7 +1237,7 @@ class MainActivity : AppCompatActivity() {
             it.packageName == packageName
         } == true
 
-        val palette = ThemePalette.forMode(prefs.isDarkMode)
+        val palette = prefs.activePalette
         val density = resources.displayMetrics.density
         val strokePx = (1f * density).toInt().coerceAtLeast(1)
 

@@ -3,6 +3,7 @@ package com.medusko.keyboardy.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import com.medusko.keyboardy.theme.ThemeMode
+import com.medusko.keyboardy.theme.ThemePalette
 import org.json.JSONArray
 import java.time.LocalDate
 import java.time.YearMonth
@@ -135,20 +136,29 @@ class KeyboardyPrefs(private val context: Context) {
         }
         set(value) = settingsPrefs.edit().putString(KEY_THEME_MODE, value.name).apply()
 
+    val isSystemDarkMode: Boolean
+        get() {
+            val nightFlags = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+            return nightFlags == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+
     var isDarkMode: Boolean
         get() {
             return when (themeMode) {
-                ThemeMode.SYSTEM -> {
-                    val nightFlags = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                    nightFlags == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                }
-                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> isSystemDarkMode
+                ThemeMode.DARK, ThemeMode.OLED -> true
                 ThemeMode.LIGHT -> false
             }
         }
         set(value) {
             themeMode = if (value) ThemeMode.DARK else ThemeMode.LIGHT
         }
+
+    val isOledMode: Boolean
+        get() = themeMode == ThemeMode.OLED
+
+    val activePalette: ThemePalette
+        get() = ThemePalette.forThemeMode(themeMode, isSystemDarkMode)
 
     var keyboardScale: KeyboardScale
         get() {

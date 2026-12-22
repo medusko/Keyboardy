@@ -7,7 +7,7 @@ struct SettingsView: View {
     let onCloseSettings: () -> Void
 
     private var palette: ThemePalette {
-        ThemePalette.forMode(isDark: prefs.isDarkMode)
+        ThemePalette.forMode(isDark: prefs.isDarkMode, isOled: prefs.isOledMode)
     }
 
     var body: some View {
@@ -326,12 +326,18 @@ struct SettingsView: View {
 
                         rowDivider
 
-                        // Row 2: Rewired App Theme Mode (System Auto / Dark / Light)
-                        settingRow(
-                            title: "App Theme & Icon Mode",
-                            subtitle: "System Auto, Night Mode (White Icon), or Light Mode (Black Icon)"
-                        ) {
-                            HStack(spacing: 5) {
+                        // Row 2: App Theme Mode (System Auto / Dark / Dark OLED / Light)
+                        VStack(alignment: .leading, spacing: 7) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("App Theme & Icon Mode")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(palette.textPrimary)
+                                Text("System Auto, Dark Obsidian, Pure Black Dark OLED (#000000), or Warm Linen Light")
+                                    .font(.system(size: 10.5))
+                                    .foregroundColor(palette.textSecondary)
+                            }
+
+                            HStack(spacing: 6) {
                                 ForEach(AppThemeMode.allCases) { mode in
                                     segmentedPillButton(
                                         title: mode.displayName,
@@ -341,7 +347,6 @@ struct SettingsView: View {
                                     }
                                 }
                             }
-                            .frame(width: 225)
                         }
 
                         rowDivider

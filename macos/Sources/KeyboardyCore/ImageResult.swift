@@ -120,10 +120,11 @@ public enum SearchEngineMode: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// App Theme Mode: follows macOS System settings or forces Dark / Light mode.
+/// App Theme Mode: follows macOS System settings or forces Dark, Dark OLED, or Light mode.
 public enum AppThemeMode: String, CaseIterable, Identifiable, Sendable {
     case system = "SYSTEM"
     case dark = "DARK"
+    case oled = "OLED"
     case light = "LIGHT"
 
     public var id: String { rawValue }
@@ -132,7 +133,17 @@ public enum AppThemeMode: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .system: return "System (Auto)"
         case .dark: return "Dark"
+        case .oled: return "Dark OLED"
         case .light: return "Light"
+        }
+    }
+
+    public func nextCycle(isSystemCurrentlyDark: Bool) -> AppThemeMode {
+        switch self {
+        case .system: return isSystemCurrentlyDark ? .oled : .dark
+        case .dark: return .oled
+        case .oled: return .light
+        case .light: return .dark
         }
     }
 }

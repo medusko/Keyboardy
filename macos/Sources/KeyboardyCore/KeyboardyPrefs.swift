@@ -112,6 +112,10 @@ public final class KeyboardyPrefs: ObservableObject {
     @Published public private(set) var imagesInsertedTotal: Int = 0
     @Published public var isAccessibilityGranted: Bool = false
 
+    public var isOledMode: Bool {
+        themeMode == .oled
+    }
+
     public var activeHotkeyShortLabel: String {
         if hotkeyPreset == .custom {
             return customShortcutLabel
@@ -131,7 +135,7 @@ public final class KeyboardyPrefs: ObservableObject {
         switch initialThemeMode {
         case .system:
             effectiveDark = systemDark
-        case .dark:
+        case .dark, .oled:
             effectiveDark = true
         case .light:
             effectiveDark = false
@@ -208,11 +212,14 @@ public final class KeyboardyPrefs: ObservableObject {
 
     public func applyThemeMode(_ mode: AppThemeMode, syncIcon: Bool) {
         isUpdatingThemeInternally = true
+        if themeMode != mode {
+            themeMode = mode
+        }
         let targetDark: Bool
         switch mode {
         case .system:
             targetDark = Self.detectSystemDarkMode()
-        case .dark:
+        case .dark, .oled:
             targetDark = true
         case .light:
             targetDark = false
@@ -222,6 +229,10 @@ public final class KeyboardyPrefs: ObservableObject {
             statusBarBadgeStyle = targetDark ? .keyboardyWhiteIcon : .keyboardyBlackIcon
         }
         isUpdatingThemeInternally = false
+    }
+
+    public func cycleThemeMode() {
+        themeMode = themeMode.nextCycle(isSystemCurrentlyDark: Self.detectSystemDarkMode())
     }
 
     private func observeSystemAppearanceChanges() {

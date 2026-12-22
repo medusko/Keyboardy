@@ -1,9 +1,9 @@
 import Foundation
 
 public enum KeyboardyVersion {
-    public static let versionName = "1.1.0"
-    public static let buildNumber = "10"
-    public static let releaseDate = "2026-12-11"
+    public static let versionName = "1.2.0"
+    public static let buildNumber = "11"
+    public static let releaseDate = "2026-12-21"
 
     public static var displayString: String {
         "v\(versionName)"
@@ -14,6 +14,10 @@ public enum KeyboardyVersion {
     }
 
     public static let recentImprovements: [(title: String, detail: String)] = [
+        (
+            "🌑 Pure Black Dark OLED Mode",
+            "Added a true pitch-black (#000000) Dark OLED theme with crisp #384152 outlines, OLED-tuned alpha checkerboards, and 1-click top-bar theme cycling."
+        ),
         (
             "📐 Scalable 1x–4x Grid Density",
             "Break out of the 3-column grid anytime via the live Grid chip or Settings (1x Feed, 2x Large, 3x Grid, or 4x Compact) with dynamic tile heights."
