@@ -36,6 +36,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -979,6 +980,15 @@ class KeyboardyImeService : InputMethodService() {
         }
 
         if (themeChanged) {
+            try {
+                window?.window?.let { imeWindow ->
+                    WindowCompat.getInsetsController(imeWindow, imeWindow.decorView).apply {
+                        isAppearanceLightNavigationBars = !isDark
+                    }
+                }
+            } catch (_: Exception) {
+            }
+
             imeTopLine?.let { line ->
                 line.setBackgroundColor(palette.accentBlue)
                 val lp = line.layoutParams

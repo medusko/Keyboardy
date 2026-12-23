@@ -28,6 +28,8 @@ import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -48,6 +50,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var topBarDivider: View
     private lateinit var rootScrollView: ScrollView
     private lateinit var mainContentContainer: LinearLayout
+    private lateinit var adContainer: FrameLayout
 
     private lateinit var tvAppTitle: TextView
     private lateinit var statusPillContainer: LinearLayout
@@ -160,6 +163,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -172,6 +176,7 @@ class MainActivity : AppCompatActivity() {
         topBarDivider = findViewById(R.id.top_bar_divider)
         rootScrollView = findViewById(R.id.root_scroll_view)
         mainContentContainer = findViewById(R.id.main_content_container)
+        adContainer = findViewById(R.id.ad_container)
 
         tvAppTitle = findViewById(R.id.tv_app_title)
         statusPillContainer = findViewById(R.id.status_pill_container)
@@ -285,23 +290,42 @@ class MainActivity : AppCompatActivity() {
         etOptionalApiKey = findViewById(R.id.et_optional_api_key)
         btnSaveSettings = findViewById(R.id.btn_save_settings)
 
-        // Apply system bar & camera cutout insets so TopAppBar sits cleanly below the status bar!
+        // Apply system bar, display cutout, and IME insets for edge-to-edge display across all Android versions.
         ViewCompat.setOnApplyWindowInsetsListener(rootScreenContainer) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomInset = maxOf(bars.bottom, ime.bottom)
+
             topAppBar.setPadding(
                 bars.left + dpToPx(18),
                 bars.top + dpToPx(12),
                 bars.right + dpToPx(14),
                 dpToPx(12)
             )
-            mainContentContainer.setPadding(
-                bars.left + dpToPx(18),
-                dpToPx(14),
-                bars.right + dpToPx(18),
-                bars.bottom + dpToPx(28)
-            )
+            if (adContainer.visibility == View.VISIBLE) {
+                mainContentContainer.setPadding(
+                    bars.left + dpToPx(18),
+                    dpToPx(14),
+                    bars.right + dpToPx(18),
+                    dpToPx(28)
+                )
+                adContainer.setPadding(
+                    bars.left,
+                    0,
+                    bars.right,
+                    bottomInset
+                )
+            } else {
+                mainContentContainer.setPadding(
+                    bars.left + dpToPx(18),
+                    dpToPx(14),
+                    bars.right + dpToPx(18),
+                    bottomInset + dpToPx(28)
+                )
+                adContainer.setPadding(0, 0, 0, 0)
+            }
             insets
         }
 
@@ -477,7 +501,6 @@ class MainActivity : AppCompatActivity() {
     private fun setupAds() {
         if (!BuildConfig.SHOW_ADS) return
         try {
-            val adContainer = findViewById<FrameLayout>(R.id.ad_container) ?: return
             val banner = com.google.android.gms.ads.AdView(this).apply {
                 setAdSize(com.google.android.gms.ads.AdSize.BANNER)
                 // Google's official Test Ad Unit ID for banners
@@ -487,6 +510,7 @@ class MainActivity : AppCompatActivity() {
             adContainer.removeAllViews()
             adContainer.addView(banner)
             adContainer.visibility = View.VISIBLE
+            ViewCompat.requestApplyInsets(rootScreenContainer)
             val adRequest = com.google.android.gms.ads.AdRequest.Builder().build()
             banner.loadAd(adRequest)
         } catch (e: Exception) {
@@ -1025,11 +1049,16 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val strokePx = (1f * density).toInt().coerceAtLeast(1)
 
-        // Status & Navigation Bar Colors
-        @Suppress("DEPRECATION")
-        window.statusBarColor = palette.surface
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = palette.background
+        // Edge-to-Edge System Bar Contrast (no deprecated setStatusBarColor / setNavigationBarColor calls)
+        val barStyle = if (isDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(
+            statusBarStyle = barStyle,
+            navigationBarStyle = barStyle
+        )
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !isDark
             isAppearanceLightNavigationBars = !isDark
@@ -1039,6 +1068,7 @@ class MainActivity : AppCompatActivity() {
         topAppBar.setBackgroundColor(palette.surface)
         topBarDivider.setBackgroundColor(palette.border)
         rootScrollView.setBackgroundColor(palette.background)
+        adContainer.setBackgroundColor(palette.background)
 
         tvAppTitle.setTextColor(palette.textPrimary)
 
