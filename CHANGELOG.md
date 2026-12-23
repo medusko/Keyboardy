@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [android-v1.2.1] - 2026-12-22
+
+### v1.2.1 Release Highlights (`versionName = "1.2.1"`, `versionCode = 16`)
+- **R8 DEX Code Optimization & Shrinking:**
+  - Enabled R8 minification, obfuscation, and resource shrinking for release builds (`93.25%` obfuscation, `92.75%` optimization, `93.05%` shrinking), reducing uncompressed DEX size from `18.94 MB` to `5.49 MB` and bundling `r8.json` and `proguard.map` metadata for Google Play Console.
+- **Android 15+ Edge-to-Edge Migration:**
+  - Adopted `enableEdgeToEdge()` via `androidx.activity:activity-ktx:1.12.4` for backward-compatible edge-to-edge rendering across Android 8.0 through Android 16, handling system bar, display cutout, and IME insets across the top bar, scroll content, and AdMob container.
+  - Removed deprecated `android:statusBarColor` and `android:navigationBarColor` XML theme parameters, removed deprecated `Window.setStatusBarColor` and `Window.setNavigationBarColor` calls, synchronized navigation bar icon contrast on the IME window, and updated AndroidX, Material (`1.13.0`), and Google Mobile Ads (`24.7.0`) libraries.
+
+---
+
 ## [android-v1.2.0] - 2026-12-21
 
 ### v1.2.0 Release Highlights (`versionName = "1.2.0"`, `versionCode = 15`)

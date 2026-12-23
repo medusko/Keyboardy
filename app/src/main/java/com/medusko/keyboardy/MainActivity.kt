@@ -707,9 +707,9 @@ class MainActivity : AppCompatActivity() {
         }
         scrollContent.addView(bodyText)
 
-        // Section Label: "What's New in v1.2.0"
+        // Section Label: "What's New in v1.2.1"
         val sectionRcLabel = TextView(this).apply {
-            text = "What's New in v1.2.0"
+            text = "What's New in v1.2.1"
             setTextColor(palette.accentBlue)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             typeface = Typeface.DEFAULT_BOLD
@@ -740,10 +740,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val whatsNewText = TextView(this).apply {
-            text = "• Dark OLED Mode with true pitch-black (#000000) surfaces, pixel-off keyboard tray, and crisp slate key outlines\n" +
-                   "• Quick theme cycle in the top app bar across Dark Mode, Dark OLED, and Light Mode\n" +
-                   "• Regular Typing Mode toggle in keyboard top bar and Settings to type directly into any app\n" +
-                   "• Smart Enter/Send/Search/Go action key, Caps Lock, 1-tap Paste & offline local word suggestions\n" +
+            text = "• Full Android 15+ edge-to-edge display support with backward-compatible system bar, cutout, and IME insets\n" +
+                   "• R8 DEX code shrinking, obfuscation, and resource optimization for smaller install size and faster startup\n" +
+                   "• Dark OLED Mode with true pitch-black (#000000) surfaces, pixel-off keyboard tray, and crisp slate key outlines\n" +
+                   "• Regular Typing Mode toggle in keyboard top bar and Settings with 100% offline local word suggestions\n" +
                    "• Hybrid Google WebView + Instant Web engine with scalable 1x to 4x grid columns"
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
