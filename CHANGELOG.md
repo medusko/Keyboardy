@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [android-v1.2.1] - 2026-12-22
 
-### v1.2.1 Release Highlights (`versionName = "1.2.1"`, `versionCode = 16`)
+### v1.2.1 Release Highlights (`versionName = "1.2.1"`, `versionCode = 17`)
 - **R8 DEX Code Optimization & Shrinking:**
   - Enabled R8 minification, obfuscation, and resource shrinking for release builds (`93.25%` obfuscation, `92.75%` optimization, `93.05%` shrinking), reducing uncompressed DEX size from `18.94 MB` to `5.49 MB` and bundling `r8.json` and `proguard.map` metadata for Google Play Console.
 - **Android 15+ Edge-to-Edge Migration:**
