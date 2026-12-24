@@ -12,10 +12,10 @@
 | :---: | :---: | :---: |
 | <img src="store_assets/screenshots/Screenshot_20261107-174511.png" width="240" alt="Keyboardy in-app image search with offline word suggestions"> | <img src="store_assets/screenshots/Screenshot_20261107-174645.png" width="240" alt="Keyboardy full-grid image search results inserted directly into an app"> | <img src="store_assets/screenshots/Screenshot_20261107-174652.png" width="240" alt="Keyboardy recent searches history view"> |
 
-## Google Play Closed Testing (Android Beta: v1.2.0)
+## Google Play Closed Testing (Android Beta: v1.2.1)
 
 > [!IMPORTANT]
-> **Android Closed Testing (v1.2.0, Build 15) is active now.** Help Keyboardy unlock full Google Play production access by joining our tester group and trying the app across multiple days.
+> **Android Closed Testing (v1.2.1, Build 17) is active now.** Help Keyboardy unlock full Google Play production access by joining our tester group and trying the app across multiple days.
 
 - **1. Google Group (Join first):** [Medusko App Testers](https://groups.google.com/g/medusko-app-testers)
 - **2. Web Opt-In Link:** [Become a Tester on Google Play](https://play.google.com/apps/testing/com.medusko.keyboardy)
@@ -23,7 +23,7 @@
 
 ### Tester Instructions
 1. Join the **[Medusko App Testers](https://groups.google.com/g/medusko-app-testers)** group using the same Google account signed into Google Play on your Android phone.
-2. Open the Web Opt-In link and tap **"Become a tester"**, then install **Keyboardy v1.2.0** from the Android link.
+2. Open the Web Opt-In link and tap **"Become a tester"**, then install **Keyboardy v1.2.1** from the Android link.
 3. Enable **Keyboardy** in system settings, open the app across several days during the 14-day window, and test both **Regular Typing Mode** and **Image & GIF Search**.
 4. Leave short written feedback directly on the Play Store listing (**"Write feedback to the developer"**) and **keep Keyboardy installed for at least 14+ days** until production approval completes. Mutual developer testing is always welcome.
 
@@ -50,7 +50,7 @@ brew install --cask keyboardy
 We publish independent per-platform releases so Android and macOS can evolve at their own pace. All minor improvements and updates are tracked in detail in [**CHANGELOG.md**](CHANGELOG.md):
 
 - **[Download Keyboardy for macOS (`Keyboardy-macOS-v1.2.0.dmg` / `.zip`)](https://github.com/medusko/Keyboardy/releases/tag/macos-v1.2.0)** *(Production v1.2.0: Pure Black Dark OLED mode, scalable 1x to 4x grid density, transparent cutout alpha checkerboard, HTTPS/SSRF and Secure Input privacy hardening, and 1-click HID auto-paste)*
-- **[Download Keyboardy for Android (`Keyboardy-Android-v1.2.0.apk`)](https://github.com/medusko/Keyboardy/releases/tag/android-v1.2.0)** *(Android v1.2.0, Build 15: Pure Black Dark OLED mode, Regular Typing Mode with 100% offline word suggestions, `Type` / `Images` toggle, scalable 1x to 4x grid columns, and tactile haptics)*
+- **[Download Keyboardy for Android (`Keyboardy-Android-v1.2.1.apk`)](https://github.com/medusko/Keyboardy/releases/tag/android-v1.2.1)** *(Android v1.2.1, Build 17: Android 15+ edge-to-edge display support, R8 DEX code optimization, Pure Black Dark OLED mode, Regular Typing Mode with 100% offline word suggestions, `Type` / `Images` toggle, and scalable 1x to 4x grid columns)*
 
 ## Key Features
 
