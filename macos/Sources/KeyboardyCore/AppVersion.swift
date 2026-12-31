@@ -15,27 +15,27 @@ public enum KeyboardyVersion {
 
     public static let recentImprovements: [(title: String, detail: String)] = [
         (
-            "🌑 Pure Black Dark OLED Mode",
+            "Pure Black Dark OLED Mode",
             "Added a true pitch-black (#000000) Dark OLED theme with crisp #384152 outlines, OLED-tuned alpha checkerboards, and 1-click top-bar theme cycling."
         ),
         (
-            "📐 Scalable 1x–4x Grid Density",
+            "Scalable 1x to 4x Grid Density",
             "Break out of the 3-column grid anytime via the live Grid chip or Settings (1x Feed, 2x Large, 3x Grid, or 4x Compact) with dynamic tile heights."
         ),
         (
-            "🏁 Transparent Cutouts & Alpha Checkerboard",
-            "Unified 'Transparent' filter prioritizes PNG/WebP cutouts and renders a theme-aware checkerboard backdrop so alpha transparency is immediately visible."
+            "Transparent Cutouts & Alpha Checkerboard",
+            "Unified 'Transparent' filter prioritizes PNG and WebP cutouts and renders a theme-aware checkerboard backdrop so alpha transparency is immediately visible."
         ),
         (
-            "🔒 HTTPS-Only SSRF & Accessibility Privacy Hardening",
-            "Enforced strict HTTPS-only URLs, full IPv4/IPv6/CGNAT SSRF blocking, AXSecureTextField & Secure Input guards, and scoped global key monitoring."
+            "HTTPS-Only SSRF & Accessibility Privacy Hardening",
+            "Enforced strict HTTPS-only URLs, full IPv4, IPv6, and CGNAT SSRF blocking, AXSecureTextField and Secure Input guards, and scoped global key monitoring."
         ),
         (
-            "ℹ️ Compact API Key Info Popup & Badge Legend",
-            "Added a right-aligned (i) popup explaining optional Brave/SerpApi CAPTCHA bypass plus an Android-matched Image Source Badge Legend."
+            "Compact API Key Info Popup & Badge Legend",
+            "Added a right-aligned (i) popup explaining optional Brave and SerpApi CAPTCHA bypass plus an Android-matched Image Source Badge Legend."
         ),
         (
-            "🛡️ Unfiltered Mode Terminology",
+            "Unfiltered Mode Terminology",
             "Updated SafeSearch toggle to 'Unfiltered Mode' across settings, aligning terminology with platform compliance standards."
         ),
         (

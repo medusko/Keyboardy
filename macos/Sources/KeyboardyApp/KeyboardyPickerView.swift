@@ -6,6 +6,7 @@ struct KeyboardyPickerView: View {
     @ObservedObject var viewModel: KeyboardyViewModel
     @ObservedObject var prefs: KeyboardyPrefs
     @FocusState private var isSearchFieldFocused: Bool
+    @State private var openedAboutDirectly: Bool = false
 
     private var palette: ThemePalette {
         ThemePalette.forMode(isDark: prefs.isDarkMode, isOled: prefs.isOledMode)
@@ -31,9 +32,11 @@ struct KeyboardyPickerView: View {
             if viewModel.isShowingSettings {
                 SettingsView(
                     prefs: prefs,
+                    openedAboutDirectly: openedAboutDirectly,
                     onCloseSettings: {
                         viewModel.isShowingSettings = false
                         prefs.isShowingAbout = false
+                        openedAboutDirectly = false
                         isSearchFieldFocused = true
                     }
                 )
@@ -122,6 +125,26 @@ struct KeyboardyPickerView: View {
                 .buttonStyle(.plain)
                 .help("Recent Searches")
 
+                // About Info Button (i)
+                Button(action: {
+                    openedAboutDirectly = true
+                    prefs.isShowingAbout = true
+                    viewModel.isShowingSettings = true
+                }) {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(palette.accentBlue)
+                        .frame(width: 30, height: 30)
+                        .background(palette.surface)
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(palette.border, lineWidth: 1)
+                        )
+                }
+                .buttonStyle(.plain)
+                .help("About Keyboardy")
+
                 // Theme Toggle Button (cycles Dark -> Dark OLED -> Light)
                 Button(action: {
                     prefs.cycleThemeMode()
@@ -138,10 +161,12 @@ struct KeyboardyPickerView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help("Cycle Theme: Dark / Dark OLED / Light")
+                .help("Cycle Theme: Dark, Dark OLED, and Light")
 
-                // Settings Button (⚙️)
+                // Settings Button
                 Button(action: {
+                    openedAboutDirectly = false
+                    prefs.isShowingAbout = false
                     viewModel.isShowingSettings = true
                 }) {
                     Image(systemName: "slider.horizontal.3")

@@ -588,7 +588,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Displays the "About Keyboardy" dialog matching Lagatron's exact AlertDialog layout & typography.
+     * Displays the "About Keyboardy" dialog matching the unified Medusko About Dialog layout & typography.
      */
     private fun showAboutKeyboardyDialog() {
         val palette = prefs.activePalette
@@ -601,7 +601,7 @@ class MainActivity : AppCompatActivity() {
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dpToPx(22), dpToPx(20), dpToPx(22), dpToPx(16))
+            setPadding(dpToPx(20), dpToPx(18), dpToPx(20), dpToPx(18))
             background = palette.createRoundedRect(
                 fillColor = palette.surface,
                 cornerRadiusPx = 20f * density,
@@ -617,7 +617,9 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            )
+            ).apply {
+                bottomMargin = dpToPx(12)
+            }
         }
         val infoIcon = ImageView(this).apply {
             setImageResource(R.drawable.ic_info)
@@ -629,7 +631,7 @@ class MainActivity : AppCompatActivity() {
         val titleText = TextView(this).apply {
             text = "About Keyboardy"
             setTextColor(palette.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(
                 0,
@@ -663,40 +665,239 @@ class MainActivity : AppCompatActivity() {
         }
         val vCode = BuildConfig.VERSION_CODE
 
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        val isImeEnabled = imm?.enabledInputMethodList?.any { it.packageName == packageName } == true
+        val statusColor = if (isImeEnabled) palette.successGreen else Color.parseColor("#FF5252")
+        val accentSubtleBg = Color.argb(36, Color.red(palette.accentBlue), Color.green(palette.accentBlue), Color.blue(palette.accentBlue))
+        val accentSubtleBorder = Color.argb(96, Color.red(palette.accentBlue), Color.green(palette.accentBlue), Color.blue(palette.accentBlue))
+
         val scrollArea = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = true
             isFillViewport = true
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dpToPx(8)
-            }
+                0,
+                1f
+            )
         }
 
         val scrollContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
         }
 
-        // Section Label: "About"
-        val sectionLabel = TextView(this).apply {
-            text = "About"
+        fun createSectionHeader(label: String, topMarginDp: Int = 14): TextView {
+            return TextView(this).apply {
+                text = label
+                setTextColor(palette.accentBlue)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                letterSpacing = 0.07f
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dpToPx(topMarginDp)
+                }
+            }
+        }
+
+        // 1. HERO IDENTITY CARD
+        val heroCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(14), dpToPx(14), dpToPx(14), dpToPx(12))
+            background = palette.createRoundedRect(
+                fillColor = palette.surfaceVariant,
+                cornerRadiusPx = 14f * density,
+                strokeWidthPx = strokePx,
+                strokeColor = palette.border
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val heroTopRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val appIconFrame = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dpToPx(48), dpToPx(48)).apply {
+                marginEnd = dpToPx(12)
+            }
+            background = palette.createRoundedRect(
+                fillColor = Color.parseColor("#101216"),
+                cornerRadiusPx = 12f * density,
+                strokeWidthPx = strokePx,
+                strokeColor = palette.border
+            )
+            clipToOutline = true
+        }
+        val appIconView = ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher_art)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        appIconFrame.addView(appIconView)
+        heroTopRow.addView(appIconFrame)
+
+        val heroTitleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val heroNameRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        heroNameRow.addView(TextView(this).apply {
+            text = "Keyboardy"
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        })
+        heroNameRow.addView(TextView(this).apply {
+            text = "Android"
             setTextColor(palette.accentBlue)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-            typeface = Typeface.DEFAULT_BOLD
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2))
+            background = palette.createRoundedRect(
+                fillColor = accentSubtleBg,
+                cornerRadiusPx = 6f * density
+            )
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dpToPx(6)
+                marginStart = dpToPx(6)
+            }
+        })
+        heroTitleCol.addView(heroNameRow)
+        heroTitleCol.addView(TextView(this).apply {
+            text = "Zero-Step Image, GIF, and Offline Typing Keyboard"
+            setTextColor(palette.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(2)
+            }
+        })
+        heroTopRow.addView(heroTitleCol)
+
+        val heroVersionCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = dpToPx(8)
             }
         }
-        scrollContent.addView(sectionLabel)
+        heroVersionCol.addView(TextView(this).apply {
+            text = "v$vName"
+            setTextColor(palette.accentBlue)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            setPadding(dpToPx(7), dpToPx(3), dpToPx(7), dpToPx(3))
+            background = palette.createRoundedRect(
+                fillColor = accentSubtleBg,
+                cornerRadiusPx = 6f * density,
+                strokeWidthPx = strokePx,
+                strokeColor = accentSubtleBorder
+            )
+        })
+        heroVersionCol.addView(TextView(this).apply {
+            text = "Build $vCode"
+            setTextColor(palette.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(2)
+            }
+        })
+        heroTopRow.addView(heroVersionCol)
+        heroCard.addView(heroTopRow)
 
-        // Body Description
+        heroCard.addView(View(this).apply {
+            setBackgroundColor(palette.border)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, strokePx).apply {
+                topMargin = dpToPx(10)
+                bottomMargin = dpToPx(9)
+            }
+        })
+
+        val heroStatusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val statusLeft = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f)
+        }
+        statusLeft.addView(View(this).apply {
+            background = palette.createRoundedRect(fillColor = statusColor, cornerRadiusPx = 10f * density)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(7), dpToPx(7)).apply {
+                marginEnd = dpToPx(5)
+            }
+        })
+        statusLeft.addView(TextView(this).apply {
+            text = if (isImeEnabled) "Keyboard Ready" else "Setup Needed"
+            setTextColor(statusColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        heroStatusRow.addView(statusLeft)
+
+        heroStatusRow.addView(TextView(this).apply {
+            text = prefs.engineMode.displayName.substringBefore(" (")
+            setTextColor(palette.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+
+        heroStatusRow.addView(TextView(this).apply {
+            text = "Grid: ${prefs.gridColumns}x"
+            setTextColor(palette.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.8f)
+        })
+        heroCard.addView(heroStatusRow)
+        scrollContent.addView(heroCard)
+
+        // 2. ZERO-STEP WORKFLOW & FEATURE HIGHLIGHTS
+        scrollContent.addView(createSectionHeader("ZERO-STEP WORKFLOW", topMarginDp = 14))
+
         val bodyText = TextView(this).apply {
-            text = "Keyboardy is a zero-step auxiliary Google Image & GIF search keyboard engineered to eliminate manual downloading and file-picking when sharing pictures in Slack, Google Messages, WhatsApp, Discord, and other chat apps.\n\nSwitch from your default keyboard with one tap, search full-screen across our Hybrid Google WebView + Instant Web engine, tap any image or animated GIF to insert it directly into your conversation via Android's CommitContent API, and automatically jump right back to your default keyboard."
+            text = "Keyboardy is a zero-step image, meme, sticker, and animated GIF search keyboard with offline typing, engineered to eliminate manual downloading and file-picking in Slack, Google Messages, WhatsApp, Discord, Signal, and Telegram.\n\nSwitch from your default keyboard with one tap, search across our Hybrid Google WebView and Instant Web engine, tap any image or GIF to commit it directly into chat, and jump back to typing automatically."
             setTextColor(palette.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setLineSpacing(dpToPx(3).toFloat(), 1f)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -707,27 +908,82 @@ class MainActivity : AppCompatActivity() {
         }
         scrollContent.addView(bodyText)
 
-        // Section Label: "What's New in v1.2.1"
-        val sectionRcLabel = TextView(this).apply {
-            text = "What's New in v1.2.1"
-            setTextColor(palette.accentBlue)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-            typeface = Typeface.DEFAULT_BOLD
+        val featuresBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12))
+            background = palette.createRoundedRect(
+                fillColor = palette.surfaceVariant,
+                cornerRadiusPx = 12f * density,
+                strokeWidthPx = strokePx,
+                strokeColor = palette.border
+            )
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dpToPx(14)
+                topMargin = dpToPx(10)
             }
         }
-        scrollContent.addView(sectionRcLabel)
+
+        fun addFeatureItem(title: String, description: String, isFirst: Boolean = false) {
+            val itemCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (!isFirst) topMargin = dpToPx(9)
+                }
+            }
+            itemCol.addView(TextView(this).apply {
+                text = "• $title"
+                setTextColor(palette.textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            itemCol.addView(TextView(this).apply {
+                text = description
+                setTextColor(palette.textSecondary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                setLineSpacing(dpToPx(2).toFloat(), 1f)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dpToPx(2)
+                }
+            })
+            featuresBox.addView(itemCol)
+        }
+
+        addFeatureItem(
+            title = "Free Hybrid Search Engine (Zero API Keys)",
+            description = "Combines Headless Google Images WebView with Instant Web and Tenor GIF streams, plus optional Brave Search or SerpApi keys.",
+            isFirst = true
+        )
+        addFeatureItem(
+            title = "In-Place & Direct Picker Search",
+            description = "Type words in any chat box and switch to Keyboardy to replace them with an image, or search directly with the Mini-QWERTY pad."
+        )
+        addFeatureItem(
+            title = "Regular Typing Mode & Offline Suggestions",
+            description = "Toggle between Images and Regular Typing with 100% offline local word completions and zero keystroke telemetry."
+        )
+        addFeatureItem(
+            title = "Animated GIF & Cutout Preservation",
+            description = "Verifies real magic-byte MIME types, preserves animated GIFs byte-for-byte via CommitContent, and previews transparent cutouts."
+        )
+        scrollContent.addView(featuresBox)
+
+        // 3. RELEASE NOTES & WHAT'S NEW
+        scrollContent.addView(createSectionHeader("RELEASE NOTES & WHAT'S NEW", topMarginDp = 14))
 
         val whatsNewBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10))
             background = palette.createRoundedRect(
                 fillColor = palette.surfaceVariant,
-                cornerRadiusPx = 10f * density,
+                cornerRadiusPx = 12f * density,
                 strokeWidthPx = strokePx,
                 strokeColor = palette.border
             )
@@ -740,11 +996,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         val whatsNewText = TextView(this).apply {
-            text = "• Full Android 15+ edge-to-edge display support with backward-compatible system bar, cutout, and IME insets\n" +
-                   "• R8 DEX code shrinking, obfuscation, and resource optimization for smaller install size and faster startup\n" +
-                   "• Dark OLED Mode with true pitch-black (#000000) surfaces, pixel-off keyboard tray, and crisp slate key outlines\n" +
-                   "• Regular Typing Mode toggle in keyboard top bar and Settings with 100% offline local word suggestions\n" +
-                   "• Hybrid Google WebView + Instant Web engine with scalable 1x to 4x grid columns"
+            text = "• v$vName: Full Android 15+ edge-to-edge display support with system bar, cutout, and IME insets\n" +
+                   "• R8 DEX code shrinking, obfuscation, and resource optimization for faster startup\n" +
+                   "• Pure Black Dark OLED Mode (#000000) alongside Dark Obsidian, Warm Linen, and System themes\n" +
+                   "• Regular Typing Mode toggle in keyboard top bar and Settings with offline local word suggestions\n" +
+                   "• Hybrid Google WebView and Instant Web engine with scalable 1x to 4x grid columns"
             setTextColor(palette.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             setLineSpacing(dpToPx(3).toFloat(), 1f)
@@ -752,30 +1008,18 @@ class MainActivity : AppCompatActivity() {
         whatsNewBox.addView(whatsNewText)
         scrollContent.addView(whatsNewBox)
 
-        // LINKS & RESOURCES SECTION
-        val secLinksLabel = TextView(this).apply {
-            text = "Links & Resources"
-            setTextColor(palette.accentBlue)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dpToPx(14)
-                bottomMargin = dpToPx(6)
-            }
-        }
-        scrollContent.addView(secLinksLabel)
+        // 4. LINKS & RESOURCES
+        scrollContent.addView(createSectionHeader("LINKS & RESOURCES", topMarginDp = 14))
 
-        fun createLinkBtn(title: String, url: String): TextView {
+        fun createLinkBtn(title: String, url: String, startMarginDp: Int = 0, endMarginDp: Int = 0): TextView {
             return TextView(this).apply {
                 text = title
                 setTextColor(palette.accentBlue)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                setPadding(dpToPx(8), dpToPx(7), dpToPx(8), dpToPx(7))
+                maxLines = 1
+                setPadding(dpToPx(4), dpToPx(7), dpToPx(4), dpToPx(7))
                 background = palette.createRoundedRect(
                     fillColor = palette.surfaceVariant,
                     cornerRadiusPx = 8f * density,
@@ -783,7 +1027,8 @@ class MainActivity : AppCompatActivity() {
                     strokeColor = palette.border
                 )
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(dpToPx(2), 0, dpToPx(2), 0)
+                    marginStart = dpToPx(startMarginDp)
+                    marginEnd = dpToPx(endMarginDp)
                 }
                 setOnClickListener {
                     try {
@@ -793,28 +1038,25 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val linksRow1 = LinearLayout(this).apply {
+        val linksRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        linksRow1.addView(createLinkBtn("Changelog ↗", "https://github.com/medusko/Keyboardy/blob/main/CHANGELOG.md"))
-        linksRow1.addView(createLinkBtn("Releases ↗", "https://github.com/medusko/Keyboardy/releases"))
-        scrollContent.addView(linksRow1)
-
-        val linksRow2 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
                 topMargin = dpToPx(6)
             }
         }
-        linksRow2.addView(createLinkBtn("Source Code ↗", "https://github.com/medusko/Keyboardy"))
-        linksRow2.addView(createLinkBtn("Sponsor ↗", "https://github.com/sponsors/Zlatty"))
-        scrollContent.addView(linksRow2)
+        linksRow.addView(createLinkBtn("Changelog", "https://github.com/medusko/Keyboardy/blob/main/CHANGELOG.md", endMarginDp = 3))
+        linksRow.addView(createLinkBtn("Releases", "https://github.com/medusko/Keyboardy/releases", startMarginDp = 3, endMarginDp = 3))
+        linksRow.addView(createLinkBtn("Source", "https://github.com/medusko/Keyboardy", startMarginDp = 3, endMarginDp = 3))
+        linksRow.addView(createLinkBtn("Sponsor", "https://github.com/sponsors/Zlatty", startMarginDp = 3))
+        scrollContent.addView(linksRow)
 
         // Contact & Social Information Card
         val contactCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10))
+            setPadding(dpToPx(12), dpToPx(9), dpToPx(12), dpToPx(9))
             background = palette.createRoundedRect(
                 fillColor = palette.surfaceVariant,
                 cornerRadiusPx = 10f * density,
@@ -829,9 +1071,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        fun createContactRow(label: String, value: String, url: String?): LinearLayout {
+        fun createContactRow(label: String, value: String, url: String, suffix: String? = null): LinearLayout {
             return LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -844,27 +1087,33 @@ class MainActivity : AppCompatActivity() {
                     setTextColor(palette.textSecondary)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                     typeface = Typeface.DEFAULT_BOLD
-                    layoutParams = LinearLayout.LayoutParams(dpToPx(72), ViewGroup.LayoutParams.WRAP_CONTENT)
+                    layoutParams = LinearLayout.LayoutParams(dpToPx(64), ViewGroup.LayoutParams.WRAP_CONTENT)
                 })
                 addView(TextView(this@MainActivity).apply {
                     text = value
-                    setTextColor(if (url != null) palette.accentBlue else palette.textPrimary)
+                    setTextColor(palette.accentBlue)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                    if (url != null) {
-                        typeface = Typeface.DEFAULT_BOLD
-                        setOnClickListener {
-                            try {
-                                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                            } catch (_: Exception) {}
-                        }
+                    typeface = Typeface.DEFAULT_BOLD
+                    setOnClickListener {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                        } catch (_: Exception) {}
                     }
                 })
+                if (suffix != null) {
+                    addView(TextView(this@MainActivity).apply {
+                        text = suffix
+                        setTextColor(palette.textSecondary)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    })
+                }
             }
         }
 
         contactCard.addView(createContactRow("Website:", "medusko.com", "https://medusko.com"))
         contactCard.addView(createContactRow("Support:", "support@medusko.com", "mailto:support@medusko.com"))
-        contactCard.addView(createContactRow("Social:", "@meduskodev on Twitter", "https://twitter.com/meduskodev"))
+        contactCard.addView(createContactRow("Privacy:", "medusko.github.io/privacy", "https://medusko.github.io/privacy/#keyboardy"))
+        contactCard.addView(createContactRow("Social:", "@meduskodev", "https://twitter.com/meduskodev", " (on Twitter)"))
         scrollContent.addView(contactCard)
 
         // Trademark & Legal Disclaimer
@@ -884,16 +1133,14 @@ class MainActivity : AppCompatActivity() {
 
         // Version Footer
         val footerText = TextView(this).apply {
-            text = "Keyboardy v$vName (Build $vCode) • Built for Android 15 / Pixel\nDesigned & Engineered by Medusko"
+            text = "Keyboardy v$vName (Build $vCode) • Built for Android • Designed & Engineered by Medusko"
             setTextColor(palette.textSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dpToPx(14)
+                topMargin = dpToPx(10)
                 bottomMargin = dpToPx(4)
             }
         }
@@ -902,34 +1149,37 @@ class MainActivity : AppCompatActivity() {
         scrollArea.addView(scrollContent)
         container.addView(scrollArea)
 
-        // Close Button Row
-        val buttonRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
+        // Pinned Full-Width Bottom Close Button (Medusko Standard)
+        val closeBtn = TextView(this).apply {
+            text = "Close"
+            setTextColor(palette.accentBlue)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dpToPx(14), dpToPx(10), dpToPx(14), dpToPx(10))
+            background = palette.createRoundedRect(
+                fillColor = palette.surfaceVariant,
+                cornerRadiusPx = 10f * density,
+                strokeWidthPx = strokePx,
+                strokeColor = palette.border
+            )
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dpToPx(12)
+                topMargin = dpToPx(10)
             }
-        }
-        val closeBtn = TextView(this).apply {
-            text = "Close"
-            setTextColor(palette.accentBlue)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dpToPx(14), dpToPx(8), dpToPx(14), dpToPx(8))
             setOnClickListener {
                 dialog.dismiss()
             }
         }
-        buttonRow.addView(closeBtn)
-        container.addView(buttonRow)
+        container.addView(closeBtn)
 
         dialog.setContentView(container)
         dialog.show()
-        val width = (resources.displayMetrics.widthPixels * 0.88f).toInt()
-        dialog.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        val width = (resources.displayMetrics.widthPixels * 0.92f).toInt()
+        val height = (resources.displayMetrics.heightPixels * 0.86f).toInt()
+        dialog.window?.setLayout(width, height)
     }
 
     /**

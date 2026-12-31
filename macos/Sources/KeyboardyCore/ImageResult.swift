@@ -138,6 +138,15 @@ public enum AppThemeMode: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    public var iconName: String {
+        switch self {
+        case .system: return "circle.lefthalf.filled"
+        case .dark: return "moon.fill"
+        case .oled: return "moon.stars.fill"
+        case .light: return "sun.max.fill"
+        }
+    }
+
     public func nextCycle(isSystemCurrentlyDark: Bool) -> AppThemeMode {
         switch self {
         case .system: return isSystemCurrentlyDark ? .oled : .dark

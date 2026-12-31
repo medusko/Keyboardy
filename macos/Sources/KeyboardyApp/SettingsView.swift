@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var prefs: KeyboardyPrefs
+    var openedAboutDirectly: Bool = false
     let onCloseSettings: () -> Void
 
     private var palette: ThemePalette {
@@ -15,7 +16,7 @@ struct SettingsView: View {
             // Top Navigation Bar
             HStack(spacing: 10) {
                 Button(action: {
-                    if prefs.isShowingAbout {
+                    if prefs.isShowingAbout && !openedAboutDirectly {
                         withAnimation(.easeInOut(duration: 0.15)) {
                             prefs.isShowingAbout = false
                         }
@@ -26,7 +27,7 @@ struct SettingsView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 11.5, weight: .bold))
-                        Text(prefs.isShowingAbout ? "Settings" : "Back")
+                        Text((prefs.isShowingAbout && !openedAboutDirectly) ? "Settings" : "Back")
                             .font(.system(size: 12.5, weight: .bold))
                     }
                     .foregroundColor(palette.textPrimary)
@@ -341,6 +342,7 @@ struct SettingsView: View {
                                 ForEach(AppThemeMode.allCases) { mode in
                                     segmentedPillButton(
                                         title: mode.displayName,
+                                        icon: mode.iconName,
                                         isSelected: prefs.themeMode == mode
                                     ) {
                                         prefs.themeMode = mode
@@ -745,25 +747,25 @@ struct SettingsView: View {
                 sectionGroup(header: "LINKS & RESOURCES") {
                     HStack(spacing: 8) {
                         linkButton(
-                            title: "Full Changelog",
+                            title: "Changelog",
                             icon: "doc.text.magnifyingglass",
                             url: "https://github.com/medusko/Keyboardy/blob/main/CHANGELOG.md"
                         )
 
                         linkButton(
-                            title: "All Releases",
+                            title: "Releases",
                             icon: "arrow.down.circle",
                             url: "https://github.com/medusko/Keyboardy/releases"
                         )
 
                         linkButton(
-                            title: "Source Code",
+                            title: "Source",
                             icon: "curlybraces",
                             url: "https://github.com/medusko/Keyboardy"
                         )
 
                         linkButton(
-                            title: "Sponsor ☕",
+                            title: "Sponsor",
                             icon: "heart.fill",
                             url: "https://github.com/sponsors/Zlatty"
                         )
@@ -773,30 +775,10 @@ struct SettingsView: View {
 
                     // Contact & Web
                     VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text("Website:")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(.secondary)
-                                .frame(width: 60, alignment: .leading)
-                            Link("medusko.com", destination: URL(string: "https://medusko.com")!)
-                                .font(.system(size: 11, weight: .bold))
-                        }
-                        HStack {
-                            Text("Support:")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(.secondary)
-                                .frame(width: 60, alignment: .leading)
-                            Link("support@medusko.com", destination: URL(string: "mailto:support@medusko.com")!)
-                                .font(.system(size: 11, weight: .bold))
-                        }
-                        HStack {
-                            Text("Social:")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(.secondary)
-                                .frame(width: 60, alignment: .leading)
-                            Link("@meduskodev on Twitter", destination: URL(string: "https://twitter.com/meduskodev")!)
-                                .font(.system(size: 11, weight: .bold))
-                        }
+                        aboutContactRow(label: "Website:", text: "medusko.com", url: "https://medusko.com")
+                        aboutContactRow(label: "Support:", text: "support@medusko.com", url: "mailto:support@medusko.com")
+                        aboutContactRow(label: "Privacy:", text: "medusko.github.io/privacy", url: "https://medusko.github.io/privacy/#keyboardy")
+                        aboutContactRow(label: "Social:", text: "@meduskodev (on Twitter)", url: "https://twitter.com/meduskodev")
                     }
                     .padding(.vertical, 2)
 
@@ -827,18 +809,14 @@ struct SettingsView: View {
                         Spacer()
 
                         Button(action: {
-                            let testSitePath = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-                                .appendingPathComponent("test_site/index.html")
-                            if FileManager.default.fileExists(atPath: testSitePath.path) {
-                                NSWorkspace.shared.open(testSitePath)
-                            } else if let repoUrl = URL(string: "https://github.com/medusko/Keyboardy") {
-                                NSWorkspace.shared.open(repoUrl)
+                            if let issuesUrl = URL(string: "https://github.com/medusko/Keyboardy/issues") {
+                                NSWorkspace.shared.open(issuesUrl)
                             }
                         }) {
                             HStack(spacing: 5) {
-                                Image(systemName: "testtube.2")
+                                Image(systemName: "bubble.left.and.exclamationmark.bubble.right")
                                     .font(.system(size: 11, weight: .bold))
-                                Text("Launch Test Studio")
+                                Text("Report Issue")
                                     .font(.system(size: 11, weight: .bold))
                             }
                             .foregroundColor(palette.textSecondary)
@@ -866,7 +844,7 @@ struct SettingsView: View {
                 // 6. FOOTER
                 HStack {
                     Spacer()
-                    Text("Designed & Engineered for macOS by Medusko • Keyboardy \(KeyboardyVersion.detailedDisplayString)")
+                    Text("Keyboardy \(KeyboardyVersion.detailedDisplayString) • Built for macOS • Designed & Engineered by Medusko")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundColor(palette.textSecondary.opacity(0.8))
                     Spacer()
@@ -1033,23 +1011,53 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
+    private func aboutContactRow(label: String, text: String, url: String) -> some View {
+        HStack(spacing: 6) {
+            Text(label)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(palette.textSecondary)
+                .frame(width: 64, alignment: .leading)
+            Button(action: {
+                if let targetUrl = URL(string: url) {
+                    NSWorkspace.shared.open(targetUrl)
+                }
+            }) {
+                Text(text)
+                    .font(.system(size: 11.5, weight: .bold))
+                    .foregroundColor(palette.accentBlue)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
     private func segmentedPillButton(
         title: String,
+        icon: String? = nil,
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title)
-                .font(.system(size: 10.5, weight: .bold))
-                .foregroundColor(isSelected ? .white : palette.textPrimary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .background(isSelected ? palette.accentBlue : palette.surfaceVariant)
-                .cornerRadius(7)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 7)
-                        .stroke(isSelected ? Color.clear : palette.border, lineWidth: 1)
-                )
+            HStack(spacing: 4) {
+                if let icon = icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundColor(isSelected ? .white : palette.accentBlue)
+                }
+                Text(title)
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundColor(isSelected ? .white : palette.textPrimary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 4)
+            .background(isSelected ? palette.accentBlue : palette.surfaceVariant)
+            .cornerRadius(7)
+            .overlay(
+                RoundedRectangle(cornerRadius: 7)
+                    .stroke(isSelected ? Color.clear : palette.border, lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
     }
